@@ -17,7 +17,7 @@ export const projects = [
     hackathon: true,
     stack: ["Flask", "Docker", "Nginx", "PostgreSQL"],
     summary: "Highly available web application on DigitalOcean. Containerized an Nginx reverse proxy, Redis cache, and Python backend to support 500 concurrent users at 520+ req/sec.",
-    links: { live: "http://short.urlshortener-mlh.xyz/", github: "https://github.com/kathyjydong/PE-Hackathon-Template-2026" },
+    links: { live: "https://devpost.com/software/mlh-meta-production-engineering-hack", github: "https://github.com/kathyjydong/PE-Hackathon-Template-2026" },
     media: { image: "/assets/images/distributed-shortener-diagram.jpg", fit: "contain" },
   },
   {
