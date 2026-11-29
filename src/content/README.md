@@ -1,7 +1,7 @@
 # Site content
 
 Everything the site says lives in this folder. Pages only decide how it looks, so editing a
-file here updates every page (and later every theme pack) that shows it.
+file here updates every page in every look (Paper, Terminal and Windows) that shows it.
 
 `npm run check-content` checks every file and runs automatically before each build. If you
 break something it fails with a plain message like
