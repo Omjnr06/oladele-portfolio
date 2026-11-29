@@ -1,8 +1,8 @@
 # magbadelojr.com
 
-Oladele (Junior) Magbadelo's portfolio. Next.js 16 (App Router, Turbopack), React 19, Tailwind v4 and framer-motion, deployed on Vercel.
+Oladele Magbadelo Jr.'s portfolio. Next.js 16 (App Router, Turbopack), React 19, Tailwind v4 and framer-motion, deployed on Vercel.
 
-The site ships in three looks, called packs, built on the same content:
+The site ships in multiple looks, called packs, built on the same content:
 
 - **Paper** (default): a student's notebook with ruled pages, handwritten notes and a real page curl between pages.
 - **Terminal** (id `modern`): the original dark terminal design, with 10 colour tones.
@@ -18,21 +18,10 @@ A first-time visitor picks a look in the boot menu. After that, the Theme menu, 
 | `/resume` | Resume |
 | `/projects`, `/projects/[slug]` | Project browser and case studies |
 | `/music` | Music canvas: draggable board of clips, photos and Spotify songs (phones get a tabbed grid) |
-| `/grind` | Live internship board (data from the Grind repo); owner view unlocks with the dashboard key |
-| `/stats`, `/lab` | Owner only (404 for everyone else) |
+| `/grind` | Live internship board (data from the Grind repo)|
 
-## Run it
 
-```bash
-npm install
-npm run dev            # http://localhost:3000
-npm run build          # also runs check-content, check-contrast and build-themes
-npm run test:smoke     # Playwright smoke tests (desktop + phone) on :3100
-```
-
-Don't run `npm run build` while the dev server is running. Stop any old `next start` on :3100 before running the tests, because Playwright reuses it. If the build runs out of memory, use `NODE_OPTIONS=--max-old-space-size=3072`.
-
-Other scripts:
+## Run scripts:
 
 | Script | What it does |
 | --- | --- |
@@ -41,10 +30,9 @@ Other scripts:
 | `npm run perf` | Transferred KB per route on first load, saved to `perf/` |
 | `npm run test:visual` | Screenshot comparisons (`test:visual:baseline` to refresh) |
 | `npm run spotify:auth` | One-time Spotify login that prints `SPOTIFY_REFRESH_TOKEN` |
+| `npm run build`| Runs server plus check-conten to make sure of correct formatting, and build themes |
 
 ## Environment variables
-
-Set these in `.env.local` locally and in Vercel. Every feature degrades gracefully when its variables are missing.
 
 | Variable | Used for |
 | --- | --- |
@@ -65,4 +53,4 @@ Set these in `.env.local` locally and in Vercel. Every feature degrades graceful
 - `src/app/components/paper/`: Paper extras (notebook boot, page curl, rule snapping).
 - `tests/smoke/`: Playwright tests. `helpers.mjs` has `asTerminal` for Terminal-specific tests.
 
-The full design history and decisions are in the context docs, kept outside the repo: `context-portfolio-site.md`, `context-theme-packs.md`, `context-music-page.md` and `context-internship-pipeline.md`.
+
