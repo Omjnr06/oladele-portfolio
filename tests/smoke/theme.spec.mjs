@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { asTerminal } from "./helpers.mjs";
 
 const attrs = (page) =>
   page.evaluate(() => ({
@@ -6,9 +7,9 @@ const attrs = (page) =>
     theme: document.documentElement.getAttribute("data-theme"),
   }));
 
-test("defaults to modern cyan", async ({ page }) => {
-  await page.goto("/");
-  expect(await attrs(page)).toEqual({ pack: "modern", theme: "cyan" });
+test("defaults to paper cream", async ({ page }) => {
+  await page.goto("/resume");
+  expect(await attrs(page)).toEqual({ pack: "paper", theme: "cream" });
 });
 
 test("theme is set before any app script runs", async ({ page }) => {
@@ -24,11 +25,11 @@ test("theme is set before any app script runs", async ({ page }) => {
 
 test("bad saved prefs fall back safely", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("omj-prefs", "{not json"));
-  await page.goto("/");
-  expect(await attrs(page)).toEqual({ pack: "modern", theme: "cyan" });
+  await page.goto("/resume");
+  expect(await attrs(page)).toEqual({ pack: "paper", theme: "cream" });
   await page.addInitScript(() => localStorage.setItem("omj-prefs", JSON.stringify({ pack: "nope", variant: "nope" })));
   await page.goto("/projects/jam");
-  expect(await attrs(page)).toEqual({ pack: "modern", theme: "cyan" });
+  expect(await attrs(page)).toEqual({ pack: "paper", theme: "cream" });
 });
 
 test("?theme= link applies for the tab and ignores unknown values", async ({ page }) => {
@@ -41,6 +42,7 @@ test("?theme= link applies for the tab and ignores unknown values", async ({ pag
 });
 
 test("theme menu opens from the nav, switches colour and closes with Escape", async ({ page }) => {
+  await asTerminal(page);
   await page.goto("/resume");
   const trigger = page.getByRole("navigation", { name: "Site" }).getByRole("button", { name: "Theme" });
   const dialog = page.getByRole("dialog", { name: "Choose a theme" });

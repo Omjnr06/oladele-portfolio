@@ -8,8 +8,8 @@ import { track } from "@/lib/track";
 import "./chooser.css";
 
 const CARDS = [
-  { id: "modern", line: "Dark and quiet, a terminal at heart. Ten colour tones." },
   { id: "paper", line: "My notebook: ruled pages, handwriting and taped-in photos." },
+  { id: "modern", line: "Dark and quiet, a terminal at heart. Ten colour tones." },
   { id: "windows", line: "A Windows 7 desktop. Every page opens in a window you can drag." },
 ];
 

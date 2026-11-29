@@ -956,11 +956,11 @@ export default function WinShell() {
           onClose={closeStart}
           onShutDown={() => {
             setStartOpen(false);
-            setLeaving({ text: "Shutting down...", sound: "shutdown", done: () => leaveTo("modern", "cyan") });
+            setLeaving({ text: "Shutting down...", sound: "shutdown", done: () => leaveTo("paper", "cream") });
           }}
           onSwitchUser={() => {
             setStartOpen(false);
-            setLeaving({ text: "Logging off...", done: () => leaveTo("paper", "cream") });
+            setLeaving({ text: "Logging off...", done: () => leaveTo("modern", "cyan") });
           }}
           onRestart={() => {
             setStartOpen(false);

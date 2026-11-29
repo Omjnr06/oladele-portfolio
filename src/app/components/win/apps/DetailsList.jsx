@@ -35,7 +35,7 @@ export default function DetailsList({ label, columns, rows, rowKey, selected, on
               type="button"
               className="wl-th"
               data-align={c.align}
-              aria-sort={sort?.key === c.key ? (sort.dir > 0 ? "ascending" : "descending") : undefined}
+              aria-label={sort?.key === c.key ? `${c.label}, sorted ${sort.dir > 0 ? "ascending" : "descending"}` : `Sort by ${c.label}`}
               onClick={() => onSort({ key: c.key, dir: sort?.key === c.key ? -sort.dir : c.dir ?? 1 })}
             >
               {c.label}
@@ -52,8 +52,9 @@ export default function DetailsList({ label, columns, rows, rowKey, selected, on
           ),
         )}
       </div>
-      <div ref={box} className="wl-body" role="listbox" aria-label={label} onKeyDown={onKeys}>
+      <div className="wl-body">
         {rows.length === 0 && empty}
+        <div ref={box} role="listbox" aria-label={label} onKeyDown={onKeys} className="wl-rows">
         {rows.map((r) => {
           const k = rowKey(r);
           const on = k === selected;
@@ -85,6 +86,7 @@ export default function DetailsList({ label, columns, rows, rowKey, selected, on
             </div>
           );
         })}
+        </div>
         {footer}
       </div>
       {menu && createPortal(<ContextMenu {...menu} onClose={() => setMenu(null)} />, document.body)}

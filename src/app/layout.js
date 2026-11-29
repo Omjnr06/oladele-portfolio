@@ -13,6 +13,7 @@ import PackBoot from "./components/boot/PackBoot";
 import ChooserHost from "./components/chooser/ChooserHost";
 import ContactHost from "./components/contact/ContactHost";
 import ReplayHost from "./components/ReplayHost";
+import MotionProvider from "./components/MotionProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -42,7 +43,7 @@ export default function RootLayout({ children }) {
       lang="en"
       data-pack={DEFAULT_THEME.pack}
       data-theme={DEFAULT_THEME.variant}
-      data-nav="rail"
+      data-nav={DEFAULT_THEME.pack === "paper" ? "tabs" : "rail"}
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${caveat.variable} h-full antialiased`}
     >
@@ -50,6 +51,7 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">
+        <MotionProvider>
         <WinFrame>{children}</WinFrame>
         <PaletteHost />
         <ContactHost />
@@ -60,6 +62,7 @@ export default function RootLayout({ children }) {
         <ChooserHost />
         <Analytics />
         <SpeedInsights/>
+        </MotionProvider>
       </body>
     </html>
   );

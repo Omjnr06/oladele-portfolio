@@ -122,7 +122,7 @@ export default function Nav({ items, active, shape = "auto" }) {
                     {inner}
                   </a>
                 ) : (
-                  <Link href={it.href} aria-label={it.label} aria-current={on ? "page" : undefined} className={cls}>
+                  <Link href={it.href} prefetch={it.href.startsWith("/music") ? false : undefined} aria-label={it.label} aria-current={on ? "page" : undefined} className={cls}>
                     {inner}
                   </Link>
                 )}

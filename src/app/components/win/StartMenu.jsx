@@ -142,7 +142,7 @@ export default function StartMenu({ onOpen, onClose, onShutDown, onRestart, onSw
             <div className="sm-powermenu" role="menu" aria-label="Shut down options">
               <button type="button" role="menuitem" onClick={onSwitchUser}>
                 Switch user
-                <small>Paper</small>
+                <small>Terminal</small>
               </button>
               <button type="button" role="menuitem" onClick={onRestart}>
                 Restart

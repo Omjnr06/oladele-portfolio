@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { noSpotify } from "./helpers.mjs";
 
 const desktopOnly = (info) => test.skip(info.project.name !== "smoke-desktop", "windows is desktop only");
 const rscCounter = (page) => {
@@ -11,10 +12,10 @@ const rscCounter = (page) => {
 };
 const win = (page, title) => page.locator(`.win[aria-label="${title}"]`);
 
-test("phones fall back to modern even with the flag", async ({ page }, info) => {
+test("phones fall back to paper even with the flag", async ({ page }, info) => {
   test.skip(info.project.name !== "smoke-phone", "phone only");
   await page.goto("/?preview=windows&theme=windows-aero");
-  expect(await page.evaluate(() => document.documentElement.dataset.pack)).toBe("modern");
+  expect(await page.evaluate(() => document.documentElement.dataset.pack)).toBe("paper");
   await expect(page.locator(".win-taskbar")).toHaveCount(0);
 });
 
@@ -49,19 +50,11 @@ test("opening, back and forward move between windows with no server requests", a
   expect(rsc.n).toBe(0);
 });
 
-test("links inside the page window open windows instead of navigating", async ({ page }, info) => {
-  desktopOnly(info);
-  await page.goto("/lab?preview=windows&theme=windows-aero");
-  await expect(page.locator("html")).toHaveAttribute("data-win-ready", "");
-  await page.waitForLoadState("networkidle");
-  const rsc = rscCounter(page);
-  await page.locator('#win-client a[href="/resume"]').first().dispatchEvent("click");
-  await expect(page.locator(".win[data-focused]")).toHaveAttribute("aria-label", "Resume");
-  await expect(page.locator('.win[data-win="page-/lab"]')).toHaveCount(1);
-  expect(rsc.n).toBe(0);
+test("the lab is hidden from visitors", async ({ request }) => {
+  expect((await request.get("/lab")).status()).toBe(404);
 });
 
-test("shut down hands back the modern page for the current address", async ({ page }, info) => {
+test("shut down hands back the paper page for the current address", async ({ page }, info) => {
   desktopOnly(info);
   await page.goto("/?preview=windows&theme=windows-aero");
   await expect(page.locator("html")).toHaveAttribute("data-win-ready", "");
@@ -70,7 +63,7 @@ test("shut down hands back the modern page for the current address", async ({ pa
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByRole("dialog", { name: "Start menu" }).getByRole("button", { name: "Shut down", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Open roles" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.dataset.pack)).toBe("modern");
+  expect(await page.evaluate(() => document.documentElement.dataset.pack)).toBe("paper");
   await expect(page.locator(".win-taskbar")).toHaveCount(0);
 });
 
@@ -89,7 +82,7 @@ test("shut down keeps its screen up until the modern page loads", async ({ page 
   await page.getByRole("dialog", { name: "Start menu" }).getByRole("button", { name: "Shut down", exact: true }).click();
   await expect(page.locator(".win-taskbar")).toHaveCount(0, { timeout: 10000 });
   await expect(page.getByRole("heading", { name: "Project Manager" }).first()).toBeVisible();
-  expect(await page.evaluate(() => [document.documentElement.dataset.pack, sessionStorage.getItem("flash"), document.documentElement.hasAttribute("data-boot")])).toEqual(["modern", null, false]);
+  expect(await page.evaluate(() => [document.documentElement.dataset.pack, sessionStorage.getItem("flash"), document.documentElement.hasAttribute("data-boot")])).toEqual(["paper", null, false]);
 });
 
 test("restart goes back to the version menu and boots windows by default", async ({ page }, info) => {
@@ -120,7 +113,7 @@ test("restart menu can switch to paper instead", async ({ page }, info) => {
   await page.getByRole("button", { name: "More shut down options" }).click();
   await page.getByRole("menuitem", { name: /Restart/ }).click();
   await expect(page.getByRole("group", { name: "Choose a version" }).getByText(/booting windows in \d/)).toBeVisible({ timeout: 10000 });
-  await page.keyboard.press("2");
+  await page.keyboard.press("1");
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("omj-prefs")).pack)).toBe("paper");
   await expect(page.locator(".boot:not([data-auto])")).toHaveCount(0, { timeout: 8000 });
   expect(await page.evaluate(() => document.documentElement.dataset.pack)).toBe("paper");
@@ -156,13 +149,13 @@ test("start menu: headshot, pinned apps, all programs and search", async ({ page
   await expect(page.getByRole("button", { name: "Start" })).toBeFocused();
 });
 
-test("switch user goes to paper", async ({ page }, info) => {
+test("switch user goes to terminal", async ({ page }, info) => {
   desktopOnly(info);
   await ready(page, "/resume");
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByRole("button", { name: "More shut down options" }).click();
   await page.getByRole("menuitem", { name: /Switch user/ }).click();
-  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.pack).catch(() => null)).toBe("paper");
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.pack).catch(() => null)).toBe("modern");
   await expect(page.locator(".win-taskbar")).toHaveCount(0);
 });
 
@@ -473,6 +466,7 @@ const serveClips = (page) =>
 
 test("music opens as an explorer library with instrument folders and a playlist", async ({ page }, info) => {
   desktopOnly(info);
+  await noSpotify(page);
   await ready(page, "/resume");
   await page.locator(".win-icon", { hasText: "Music" }).dblclick();
   const music = win(page, "Music");

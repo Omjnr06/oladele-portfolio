@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
-import { motion } from "framer-motion";
+import { m as motion } from "framer-motion";
 import { clipItemsForCategory } from "../data/boardItems";
 import { tokenRgb, rgba, onThemeChange } from "@/lib/themeColor";
 

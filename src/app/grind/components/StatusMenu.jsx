@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m as motion } from "framer-motion";
 import { STATUSES, metaFor } from "../lib/status";
 
 export function StatusMenu({ value, onChange, disabled }) {

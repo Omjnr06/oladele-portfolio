@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m as motion } from "framer-motion";
 import Blocks, { figureStarts, SheetHead } from "./Blocks";
 
 export default function CaseStudyTabs({ sections, file, title }) {
@@ -29,7 +29,7 @@ export default function CaseStudyTabs({ sections, file, title }) {
             tabIndex={active === s.id ? 0 : -1}
             onClick={() => setActive(s.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`relative px-4 py-2 rounded-lg font-mono text-xs tracking-wide transition-colors paper:-mb-px paper:shrink-0 paper:rounded-none paper:rounded-t-md paper:border paper:border-line paper:py-1 paper:font-hand paper:text-xl paper:tracking-normal ${active === s.id ? "text-on-accent paper:z-10 paper:border-b-[#fffdf8] paper:bg-[#fffdf8] paper:text-accent" : "text-bright/50 hover:text-bright/80 paper:bg-[color-mix(in_srgb,var(--color-ink)_92%,var(--color-fg))] paper:text-muted paper:hover:text-fg"}`}
+            className={`relative px-4 py-2 rounded-lg font-mono text-xs tracking-wide transition-colors paper:-mb-px paper:shrink-0 paper:rounded-none paper:rounded-t-md paper:border paper:border-line paper:py-1 paper:font-hand paper:text-xl paper:tracking-normal ${active === s.id ? "text-on-accent paper:z-10 paper:border-b-[#fffdf8] paper:bg-[#fffdf8] paper:text-accent" : "text-muted hover:text-fg paper:bg-[color-mix(in_srgb,var(--color-ink)_92%,var(--color-fg))] paper:text-muted paper:hover:text-fg"}`}
           >
             {active === s.id && <motion.span layoutId="activePill" className="absolute inset-0 rounded-lg bg-accent paper:hidden" transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
             <span className="relative z-10">{s.label}</span>
@@ -42,7 +42,7 @@ export default function CaseStudyTabs({ sections, file, title }) {
           <div className="w-3 h-3 rounded-full bg-red-500/80" />
           <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
           <div className="w-3 h-3 rounded-full bg-green-500/80" />
-          <span className="ml-4 font-mono text-[11px] text-bright/50 tracking-widest">
+          <span className="ml-4 font-mono text-[11px] text-muted tracking-widest">
             {file}__{section.label.toLowerCase().replace(/[^a-z]/g, "_")}.tsx
           </span>
         </div>

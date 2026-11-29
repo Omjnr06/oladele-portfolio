@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { motion } from "framer-motion";
+import { m as motion } from "framer-motion";
 import { CENTER } from "../../data/boardItems";
 
 const spring = { type: "spring", stiffness: 240, damping: 28 };
@@ -19,7 +19,7 @@ export default function PhotoNode({ item, onOpen, focusX, focusY, dimmed, delay 
       transition={{ ...spring, delay }}
     >
       <button className="mv-photo" onClick={() => onOpen(item)} style={{ pointerEvents: dimmed ? "none" : "auto" }}>
-        <img src={item.src} alt={item.title} className="mv-photo-img" draggable="false" />
+        <img src={item.src} alt="" className="mv-photo-img" draggable="false" />
         <div className="mv-photo-name">{item.title}</div>
       </button>
     </motion.div>

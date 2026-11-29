@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, useReducedMotion } from "framer-motion";
+import { m as motion, useReducedMotion } from "framer-motion";
 import useTopTracks, { spotifyUrl, useSong } from "@/app/music/hooks/useTopTracks";
 import SpotifyEmbed from "@/app/music/components/SpotifyEmbed";
 import { SpotifyGlyph } from "./OnRepeat";

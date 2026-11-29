@@ -24,7 +24,9 @@ function featuredTracks() {
   const featured = all.filter((t) => t.isFeatured);
   return (featured.length ? featured : [all[0]]).map(({ id, title, originalArtist, videoUrl }) => {
     const loop = `/assets/music/generated/${clipSlug(id)}-loop.mp4`;
-    return { id, title, originalArtist, videoUrl, loop: existsSync(join(process.cwd(), "public", loop)) ? loop : null };
+    const poster = `/assets/music/generated/${clipSlug(id)}.jpg`;
+    const has = (f) => existsSync(join(process.cwd(), "public", f));
+    return { id, title, originalArtist, videoUrl, loop: has(loop) ? loop : null, poster: has(poster) ? poster : null };
   });
 }
 

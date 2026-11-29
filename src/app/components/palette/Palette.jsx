@@ -53,7 +53,7 @@ function clientActions() {
     { id: "action-nav-rail", type: "action", title: "Nav: side rail", sub: "Show the navigation as a side rail", act: "nav", value: "rail", keys: ["nav", "rail", "sidebar", "layout"] },
     { id: "action-nav-pill", type: "action", title: "Nav: top bar", sub: "Show the navigation as a floating top bar", act: "nav", value: "pill", keys: ["nav", "pill", "top", "bar", "layout"] },
   );
-  out.push({ id: "action-versions", type: "action", title: "Compare versions", sub: "See Default, Paper and Windows side by side", act: "chooser", keys: ["theme", "version", "pack", "look", "compare", "windows", "paper"] });
+  out.push({ id: "action-versions", type: "action", title: "Compare versions", sub: "See Paper, Terminal and Windows side by side", act: "chooser", keys: ["theme", "version", "pack", "look", "compare", "windows", "paper", "terminal"] });
   for (const [pack, t] of Object.entries(THEMES)) {
     if (!packOpen(pack)) continue;
     for (const v of t.variants) {

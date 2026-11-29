@@ -80,7 +80,7 @@ function after(block, next) {
 
 function Heading({ block, single }) {
   return (
-    <h2 className={`font-bold text-lg ${single ? "mb-4" : "mb-5"} flex items-center gap-2 paper:font-sans paper:text-xl paper:tracking-tight paper:!text-accent`} style={{ color: colorValue(block.color) }}>
+    <h2 className={`cs-heading font-bold text-lg ${single ? "mb-4" : "mb-5"} flex items-center gap-2 paper:font-sans paper:text-xl paper:tracking-tight paper:!text-accent`} style={{ "--cs-h": colorValue(block.color) }}>
       <span className="text-bright/50 paper:hidden">{">"}</span> {block.text}
     </h2>
   );
