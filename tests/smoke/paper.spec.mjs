@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { asTerminal } from "./helpers.mjs";
 import { profile } from "../../src/content/profile.js";
 
 const nav = (page) => page.getByRole("navigation", { name: "Site" });
@@ -19,6 +20,7 @@ test("preview flag turns on paper before paint, with tabs and the report header"
 test("modern hides paper extras and never downloads the handwriting font", async ({ page }) => {
   const fonts = [];
   page.on("request", (r) => r.resourceType() === "font" && fonts.push(r.url()));
+  await asTerminal(page);
   await page.goto("/");
   await page.waitForLoadState("networkidle");
   await expect(page.getByText(profile.marginNotes.home, { exact: true })).toBeHidden();
@@ -101,13 +103,14 @@ test("paper back-to-top is the handwritten note", async ({ page }) => {
 
 test("theme menu: paper is selectable and switching back restores the nav", async ({ page }, info) => {
   test.skip(info.project.name !== "smoke-desktop", "desktop layout");
+  await asTerminal(page);
   await page.goto("/resume");
   await nav(page).getByRole("button", { name: "Theme" }).click();
   await expect(page.getByRole("button", { name: /Paper/ })).toBeEnabled();
   await page.getByRole("button", { name: /Paper/ }).click();
   await expect.poll(() => attrs(page)).toMatchObject({ pack: "paper", theme: "cream", nav: "tabs" });
   await expect(page.getByRole("radiogroup", { name: "Navigation style" })).toBeHidden();
-  await page.getByRole("button", { name: /Default/ }).click();
+  await page.getByRole("button", { name: /Terminal/ }).click();
   await expect.poll(() => attrs(page)).toMatchObject({ pack: "modern", nav: "rail" });
 });
 
@@ -189,6 +192,7 @@ test("switching to a pack plays its boot once per session", async ({ page }, inf
       for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches?.(".boot")) window.__boots++;
     }).observe(document, { childList: true, subtree: true });
   });
+  await asTerminal(page);
   await page.goto("/resume");
   await page.waitForLoadState("networkidle");
   const menu = async () => page.getByRole("navigation", { name: "Site" }).getByRole("button", { name: "Theme" }).click();
@@ -198,7 +202,7 @@ test("switching to a pack plays its boot once per session", async ({ page }, inf
   await expect(page.locator(".boot")).toHaveCount(0, { timeout: 8000 });
   expect(await page.evaluate(() => document.documentElement.dataset.pack)).toBe("paper");
   await menu();
-  await page.getByRole("button", { name: /^Default/ }).click();
+  await page.getByRole("button", { name: /^Terminal/ }).click();
   await expect.poll(() => page.evaluate(() => document.documentElement.dataset.pack)).toBe("modern");
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__boots)).toBe(1);

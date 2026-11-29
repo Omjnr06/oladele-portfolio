@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { m as motion, useReducedMotion } from "framer-motion";
 import { PACKS, THEMES, packOpen } from "@/lib/themes";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { switchTheme } from "@/lib/packSwitch";

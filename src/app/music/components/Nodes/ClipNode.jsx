@@ -1,6 +1,6 @@
 "use client";
 import React, { useRef, useState, useCallback } from "react";
-import { motion } from "framer-motion";
+import { m as motion } from "framer-motion";
 import { CENTER } from "../../data/boardItems";
 
 const spring = { type: "spring", stiffness: 240, damping: 28 };
@@ -48,7 +48,7 @@ export default function ClipNode({ item, hoveredId, onHover, onOpen, focusX, foc
           </div>
         ) : (
           <>
-            <img src={item.thumb} alt={item.title} className="mv-clip-img" style={{ opacity: active && ready ? 0 : 1 }} draggable="false" />
+            <img src={item.thumb} alt="" className="mv-clip-img" style={{ opacity: active && ready ? 0 : 1 }} draggable="false" />
             {active ? (
               <video src={item.snippet} className="mv-clip-video" autoPlay muted loop playsInline preload="none" onCanPlay={() => setReady(true)} />
             ) : null}

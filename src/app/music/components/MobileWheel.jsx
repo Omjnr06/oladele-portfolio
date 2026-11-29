@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { m as motion, AnimatePresence } from "framer-motion";
 import { CONTACT_EVENT } from "@/lib/events";
 import { instrumentItems, clipItemsForCategory, photoItems } from "../data/boardItems";
 import { INSTRUMENT_ICONS } from "./icons/Instruments";
@@ -20,7 +20,7 @@ function SongCard({ track, live, onOpen }) {
   const meta = useSong(track);
   return (
     <button className="mvm-card mvm-card--song" onClick={() => onOpen(meta)}>
-      {meta?.thumb ? <img src={meta.thumb} alt={meta.title} className="mvm-card-img" /> : <div className="mvm-card-img mvm-card-song-fallback" />}
+      {meta?.thumb ? <img src={meta.thumb} alt="" className="mvm-card-img" /> : <div className="mvm-card-img mvm-card-song-fallback" />}
       <div className="mvm-card-cap">
         <span className="mvm-card-kicker">{live ? `No. ${meta.rank + 1} this month` : "In Playlist"}</span>
         {meta?.title ? <span className="mvm-card-title">{meta.title}</span> : null}
@@ -119,7 +119,7 @@ export default function MobileWheel() {
                     <svg viewBox="0 0 100 100" className="mvm-card-audio-svg"><text x="50" y="44" textAnchor="middle" fontFamily="monospace" fontSize="34" fontWeight="900" className="fill-accent-2">OMJ</text><text x="50" y="88" textAnchor="middle" fontFamily="monospace" fontSize="34" fontWeight="900" className="fill-accent">{">_"}</text></svg>
                   </div>
                 ) : (
-                  <img src={c.thumb} alt={c.title} className="mvm-card-img" />
+                  <img src={c.thumb} alt="" className="mvm-card-img" />
                 )}
                 <div className="mvm-card-cap">
                   {c.isFeatured ? <span className="mvm-card-tag">featured</span> : null}
@@ -131,7 +131,7 @@ export default function MobileWheel() {
 
             {active?.kind === "photos" && photoItems.map((p) => (
               <button key={p.id} className="mvm-card" onClick={() => setPhoto(p)}>
-                <img src={p.src} alt={p.title} className="mvm-card-img" />
+                <img src={p.src} alt="" className="mvm-card-img" />
                 <div className="mvm-card-cap"><span className="mvm-card-title">{p.title}</span></div>
               </button>
             ))}

@@ -108,7 +108,7 @@ export default function CaseStudy({ study }) {
               <div className="w-3 h-3 rounded-full bg-red-500/80" />
               <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
               <div className="w-3 h-3 rounded-full bg-green-500/80" />
-              <span className="ml-4 font-mono text-[11px] text-bright/50 tracking-widest">{modern.file}</span>
+              <span className="ml-4 font-mono text-[11px] text-muted tracking-widest">{modern.file}</span>
             </div>
             <div className="@container p-6 md:p-10 font-mono text-sm leading-relaxed text-bright/80 space-y-12 paper:font-sans paper:text-[15px] paper:leading-[1.7]">
               <SheetHead title={study.title} label="Report" />
@@ -118,7 +118,7 @@ export default function CaseStudy({ study }) {
                 </section>
               ))}
               <section>
-                <Prompt text={modern.prompt} className="mt-12 pt-8 border-t border-bright/5 flex items-center gap-2 text-bright/40" />
+                <Prompt text={modern.prompt} className="mt-12 pt-8 border-t border-bright/5 flex items-center gap-2 text-muted" />
               </section>
             </div>
           </div>

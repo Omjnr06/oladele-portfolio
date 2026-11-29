@@ -1,6 +1,6 @@
 "use client";
 import { forwardRef } from "react";
-import { motion } from "framer-motion";
+import { m as motion } from "framer-motion";
 
 const spring = { type: "spring", stiffness: 550, damping: 38, mass: 0.8 };
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -26,7 +26,7 @@ export function Segmented({ id, options, value, onChange, label }) {
             {active && <motion.span layoutId={`${id}-pill`} className="absolute inset-0 rounded-md bg-accent" transition={spring} />}
             <span className="relative whitespace-nowrap">
               {o.label}
-              {o.count != null && <span className={`ml-2 hidden font-mono sm:inline text-[11px] tabular-nums ${active ? "text-ink/70" : "text-muted/80"}`}>{o.count}</span>}
+              {o.count != null && <span className={`ml-2 hidden font-mono sm:inline text-[11px] tabular-nums ${active ? "text-on-accent" : "text-muted"}`}>{o.count}</span>}
             </span>
           </button>
         );
@@ -41,7 +41,7 @@ export function Chip({ active, onClick, children, count, tone = "accent" }) {
     <button type="button" aria-pressed={active} onClick={onClick}
       className={`h-8 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.97] ${focusRing} ${active ? on : "border-line bg-panel text-muted hover:border-line-strong hover:text-fg"}`}>
       {children}
-      {count != null && <span className="ml-2 font-mono text-[11px] tabular-nums opacity-70">{count}</span>}
+      {count != null && <span className="ml-2 font-mono text-[11px] tabular-nums">{count}</span>}
     </button>
   );
 }

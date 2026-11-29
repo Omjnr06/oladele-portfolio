@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 
 function useOffscreenPause(ref, reduce) {
   useEffect(() => {
@@ -26,8 +26,28 @@ const Arrow = ({ d }) => (
   </svg>
 );
 
+function useAfterLoad() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let idle = 0;
+    const idleCb = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 200));
+    const cancel = window.cancelIdleCallback ?? clearTimeout;
+    const go = () => {
+      idle = idleCb(() => setReady(true), { timeout: 2500 });
+    };
+    if (document.readyState === "complete") go();
+    else window.addEventListener("load", go, { once: true });
+    return () => {
+      window.removeEventListener("load", go);
+      cancel(idle);
+    };
+  }, []);
+  return ready;
+}
+
 export default function MusicSpotlight({ tracks, role }) {
   const reduce = useReducedMotion();
+  const ready = useAfterLoad();
   const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
   const boxRef = useRef(null);
@@ -62,9 +82,9 @@ export default function MusicSpotlight({ tracks, role }) {
           className="absolute inset-0"
         >
           {reduce ? (
-            <video src={`${t.loop ?? t.videoUrl}#t=0.1`} preload="metadata" muted playsInline className="h-full w-full object-cover opacity-80" />
+            <video src={t.poster ? undefined : `${t.loop ?? t.videoUrl}#t=0.1`} poster={t.poster ?? undefined} preload="none" muted playsInline className="h-full w-full object-cover opacity-80" />
           ) : (
-            <video src={t.loop ?? t.videoUrl} preload="metadata" autoPlay muted loop playsInline className="h-full w-full object-cover opacity-80" />
+            <video src={ready ? t.loop ?? t.videoUrl : undefined} poster={t.poster ?? undefined} preload="none" autoPlay muted loop playsInline className="h-full w-full object-cover opacity-80" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-scrim via-scrim/50 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-r from-scrim/90 via-scrim/30 to-transparent" />

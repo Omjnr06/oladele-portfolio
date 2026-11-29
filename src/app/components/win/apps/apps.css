@@ -463,6 +463,7 @@
   font-family: inherit;
   font-size: 17px;
   font-weight: 600;
+  color: #1e3f6e !important;
 }
 
 .wa-case h2 > span:first-child {

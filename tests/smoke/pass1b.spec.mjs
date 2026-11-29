@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { asTerminal } from "./helpers.mjs";
+
+test.beforeEach(({ page }) => asTerminal(page));
 
 test("gallery only loads the current and next photo", async ({ page }) => {
   await page.goto("/");

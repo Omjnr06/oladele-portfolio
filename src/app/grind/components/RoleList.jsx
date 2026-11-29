@@ -8,7 +8,7 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-[-2px] f
 function ageTone(seen, now) {
   const a = now - seen;
   if (a < DAY) return "text-accent";
-  if (a < 7 * DAY) return "text-accent/70";
+  if (a < 7 * DAY) return "text-fg";
   return "text-muted";
 }
 
@@ -135,7 +135,7 @@ function ShowMore({ left, onClick }) {
   return (
     <button type="button" onClick={onClick}
       className={`h-12 w-full border-t border-line pl-8 text-left font-mono text-xs text-muted transition-[color] duration-150 hover:text-accent ${focusRing}`}>
-      Show {Math.min(left, 100)} more <span className="text-muted/70">· {left} left</span>
+      Show {Math.min(left, 100)} more <span className="text-muted">· {left} left</span>
     </button>
   );
 }

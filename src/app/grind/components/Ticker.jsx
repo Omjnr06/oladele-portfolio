@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { animate, motion, useMotionValue, useTransform } from "framer-motion";
+import { animate, m as motion, useMotionValue, useTransform } from "framer-motion";
 
 export function Ticker({ value, format = (v) => Math.round(v).toLocaleString() }) {
   const mv = useMotionValue(value);

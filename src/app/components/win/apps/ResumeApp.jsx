@@ -78,7 +78,7 @@ export default function ResumeApp() {
             </button>
           ))}
         </nav>
-        <div ref={scroller} className="wa-doc-scroll">
+        <div ref={scroller} className="wa-doc-scroll" tabIndex={0} aria-label="Resume">
           <article className="wa-doc">
             <h1>
               {profile.firstName} {profile.lastName}

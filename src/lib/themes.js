@@ -1,6 +1,6 @@
 export const THEMES = {
   modern: {
-    label: "Default",
+    label: "Terminal",
     variants: [
       { id: "cyan", label: "Cyan", swatch: ["#050505", "#22d3ee", "#8b5cf6"] },
       { id: "midnight", label: "Midnight", swatch: ["#0F1535", "#2CD9FF", "#A78BFA"] },
@@ -30,12 +30,12 @@ export const THEMES = {
 };
 
 export const PACKS = [
-  { id: "modern", label: THEMES.modern.label },
   { id: "paper", label: "Paper" },
+  { id: "modern", label: THEMES.modern.label },
   { id: "windows", label: "Windows", blurb: "A Windows 7 desktop with windows you can drag.", desktopOnly: true },
 ];
 
-export const DEFAULT_THEME = { pack: "modern", variant: "cyan" };
+export const DEFAULT_THEME = { pack: "paper", variant: "cream" };
 
 export const PREFS_KEY = "omj-prefs";
 export const OVERRIDE_KEY = "omj-theme";

@@ -1,4 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { asTerminal } from "./helpers.mjs";
+
+test.beforeEach(({ page }) => asTerminal(page));
 
 const nav = (page) => page.getByRole("navigation", { name: "Site" });
 

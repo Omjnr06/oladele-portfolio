@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 import { profile } from "@/content/profile";
 import { contact } from "@/content/contact";
 import { ICONS } from "../ContactLinks";

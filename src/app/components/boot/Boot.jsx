@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { profile } from "@/content/profile";
-import { THEMES, PACKS, packFits } from "@/lib/themes";
+import { DEFAULT_THEME, THEMES, PACKS, packFits } from "@/lib/themes";
 import { BOOT_DONE_EVENT, PACK_BOOT_EVENT } from "@/lib/events";
 import { setPrefs, usePrefs } from "@/lib/prefs";
 import { markPackBooted } from "@/lib/packSwitch";
@@ -10,7 +10,7 @@ import { track } from "@/lib/track";
 import NotebookCover from "../paper/NotebookCover";
 
 export const BOOT_MS = 2200;
-const OPEN_MS = 1000;
+const PAPER_HOLD = 650;
 
 const CMD = "boot --session";
 const COMMIT = process.env.NEXT_PUBLIC_COMMIT || "local";
@@ -36,8 +36,8 @@ const ARM = READY + 6 * STEP + 0.08;
 const WAIT = 5;
 
 const OPTIONS = [
-  { id: "modern", label: "default", note: "dark terminal" },
   { id: "paper", label: "paper", note: "notebook" },
+  { id: "modern", label: "terminal", note: "dark, ten tones" },
   { id: "windows", label: "windows", note: "classic desktop" },
 ];
 
@@ -84,7 +84,7 @@ export default function Boot({ auto = false, duration = BOOT_MS, contained = fal
   const [stopped, setStopped] = useState(false);
   const [active, setActive] = useState(0);
   const [fits, setFits] = useState(true);
-  const [def, setDef] = useState("modern");
+  const [def, setDef] = useState(DEFAULT_THEME.pack);
   const leaveRef = useRef(null);
   const finishRef = useRef(null);
   const chosen = useRef(false);
@@ -148,13 +148,13 @@ export default function Boot({ auto = false, duration = BOOT_MS, contained = fal
           const fit = packFits("windows");
           const asked = OPTIONS.findIndex((o) => o.id === root.dataset.bootDefault && (o.id !== "windows" || fit));
           setFits(fit);
-          if (asked > 0 && !chosen.current) {
+          if (asked >= 0 && !chosen.current) {
             setDef(OPTIONS[asked].id);
             setActive(asked);
           }
           setLeft((l) => (chosen.current ? l : WAIT));
         }, Math.max(0, start + duration * ARM - performance.now()))
-      : setTimeout(leave, Math.max(0, start + (paper ? duration - OPEN_MS : duration * 0.7) - performance.now()));
+      : setTimeout(leave, Math.max(0, start + (paper ? PAPER_HOLD : duration * 0.7) - performance.now()));
     return () => {
       alive = false;
       clearTimeout(id);

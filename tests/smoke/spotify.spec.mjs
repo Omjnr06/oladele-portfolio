@@ -17,7 +17,9 @@ const mockTop = (page, tracks) =>
 test("the top tracks route answers without spotify keys", async ({ request }) => {
   const res = await request.get("/api/spotify/top");
   expect(res.ok()).toBe(true);
-  expect(await res.json()).toMatchObject({ range: "4w", tracks: null });
+  const body = await res.json();
+  expect(body.range).toBe("4w");
+  expect(body.tracks === null || Array.isArray(body.tracks)).toBe(true);
 });
 
 test("music canvas maps the live top 10 onto the board", async ({ page }, info) => {

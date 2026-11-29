@@ -1,5 +1,5 @@
 "use client";
-import { motion, useReducedMotion } from "framer-motion";
+import { m as motion, useReducedMotion } from "framer-motion";
 import ProjectPreview from "./ProjectPreview";
 import BstGraph from "./BstGraph";
 
@@ -52,7 +52,7 @@ export default function TerminalTree({ groups, selected, onSelect, mode, setMode
         <span className="h-3 w-3 rounded-full bg-red-500/80" />
         <span className="h-3 w-3 rounded-full bg-yellow-500/80" />
         <span className="h-3 w-3 rounded-full bg-green-500/80" />
-        <span className="ml-3 font-mono text-[11px] tracking-widest text-bright/50">~/projects</span>
+        <span className="ml-3 font-mono text-[11px] tracking-widest text-muted">~/projects</span>
         <div role="radiogroup" aria-label="View" className="ml-auto hidden rounded-lg border border-bright/10 p-0.5 lg:flex">
           {["tree", "graph"].map((m) => (
             <button
@@ -61,7 +61,7 @@ export default function TerminalTree({ groups, selected, onSelect, mode, setMode
               role="radio"
               aria-checked={mode === m}
               onClick={() => setMode(m)}
-              className={`relative h-8 rounded-md px-3 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors duration-150 ${focus} ${mode === m ? "text-accent" : "text-muted hover:text-fg"}`}
+              className={`relative h-8 rounded-md px-3 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors duration-150 ${focus} ${mode === m ? "text-fg" : "text-muted hover:text-fg"}`}
             >
               {mode === m && <motion.span layoutId="tree-mode" transition={{ type: "spring", stiffness: 520, damping: 40 }} aria-hidden className="absolute inset-0 rounded-md bg-accent/10" />}
               <span className="relative">{m === "graph" ? "--graph" : "tree"}</span>
