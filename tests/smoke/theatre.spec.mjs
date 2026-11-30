@@ -37,12 +37,28 @@ test.describe("grand theatre preview", () => {
     const supabase = [];
     page.on("request", (r) => /supabase\.co/.test(r.url()) && supabase.push(r.url()));
     await page.goto(SHOW);
-    for (const r of ROOMS) await expect(page.locator(`section#${r.id}`)).toBeAttached();
-    for (const a of acts) await expect(page.getByRole("heading", { name: new RegExp(`Act ${a.number}: ${a.title}`) })).toBeAttached();
+    for (const r of ROOMS) await expect(page.locator(`#${r.id}`)).toBeAttached();
+    for (const a of acts) await expect(page.locator(`#act-${a.id} h3`)).toContainText(a.title);
     await expect(page.locator('[id^="cue-"]')).toHaveCount(cues.length);
     if (!show.published) await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     expect(supabase, "no Supabase media on load").toEqual([]);
     expect(errors).toEqual([]);
+  });
+
+  test("the room nav jumps to a room and marks it current", async ({ page }) => {
+    await page.goto(SHOW);
+    await page.locator("#gt-nav-prompt-book").click();
+    await expect(page.locator("#prompt-book")).toBeInViewport();
+    await expect(page.locator("#gt-nav-prompt-book")).toHaveAttribute("aria-current", "true");
+  });
+
+  test("reduced motion shows the lobby and stage without the scroll sequence", async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto(SHOW);
+    await expect(page.locator(".gt-marquee")).toBeInViewport();
+    await expect(page.locator(".gt-curtain")).toHaveCount(0);
+    await ctx.close();
   });
 
   test("a hash deep link lands on that cue", async ({ page }) => {

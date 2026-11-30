@@ -1,0 +1,78 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
+
+// The Stage after the curtain: a sticky lit backdrop behind the acts. Whichever act is in the
+// middle of the screen sets the lighting preset (CSS opacity crossfades). The followspot follows
+// the cursor on desktop; on touch, reduced motion and under automation it sits still, centred.
+
+function Followspot({ host }) {
+  const spot = useRef(null);
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    const el = spot.current;
+    const box = host.current;
+    if (!el || !box) return;
+    const still = reduced || navigator.webdriver || !matchMedia("(pointer: fine)").matches;
+    const place = (x, y) => (el.style.transform = `translate3d(${x}px, ${y}px, 0)`);
+    const centre = () => place(box.clientWidth / 2, box.clientHeight * 0.45);
+    centre();
+    if (still) {
+      addEventListener("resize", centre);
+      return () => removeEventListener("resize", centre);
+    }
+    let tx = box.clientWidth / 2, ty = box.clientHeight * 0.45, x = tx, y = ty, raf = 0;
+    const tick = () => {
+      x += (tx - x) * 0.12;
+      y += (ty - y) * 0.12;
+      place(x, y);
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(tick) : 0;
+    };
+    const move = (e) => {
+      const r = box.getBoundingClientRect();
+      tx = e.clientX - r.left;
+      ty = e.clientY - r.top;
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+    addEventListener("pointermove", move, { passive: true });
+    return () => {
+      removeEventListener("pointermove", move);
+      cancelAnimationFrame(raf);
+    };
+  }, [host, reduced]);
+
+  return <div ref={spot} className="gt-spot" aria-hidden />;
+}
+
+export default function ActsStage({ acts, children }) {
+  const backdrop = useRef(null);
+  const [light, setLight] = useState(acts[0].light);
+
+  useEffect(() => {
+    const els = acts.map((a) => document.getElementById(`act-${a.id}`)).filter(Boolean);
+    const io = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.find((e) => e.isIntersecting);
+        if (hit) setLight(hit.target.dataset.light);
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [acts]);
+
+  return (
+    <div className="relative">
+      <div ref={backdrop} className="gt-backdrop" data-light={light} aria-hidden>
+        <div className="gt-wash gt-wash-work" />
+        <div className="gt-wash gt-wash-cool" />
+        <div className="gt-wash gt-wash-warm" />
+        <div className="gt-wash gt-wash-show" />
+        <div className="gt-haze" />
+        <Followspot host={backdrop} />
+      </div>
+      <div className="relative -mt-[100svh]">{children}</div>
+    </div>
+  );
+}
