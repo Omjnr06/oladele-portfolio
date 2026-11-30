@@ -7,6 +7,8 @@ import { projects } from "../src/content/projects.js";
 import { skills, experience, resumeProjects, education } from "../src/content/resume.js";
 import { caseStudies } from "../src/content/caseStudies/index.js";
 import { searchAliases } from "../src/content/searchAliases.js";
+import { show, acts, scenes, cues, booth, cast, SCENE_TYPES } from "../src/content/grandTheatre/index.js";
+import { emissionsCaseStudy } from "../src/content/grandTheatre/caseStudy.js";
 
 const BLOCK_TYPES = ["heading", "text", "tags", "points", "schema", "video", "screens", "compare", "image", "figure", "flow", "note", "link", "resources", "themeDemo"];
 const ICONS = ["email", "linkedin", "github", "devpost", "instagram", "x"];
@@ -205,11 +207,10 @@ function block(b, at) {
   }
 }
 
-caseStudies.forEach((c, i) => {
-  const at = `caseStudies.${c?.slug ?? i}`;
+function checkStudy(c, at, page) {
   if (!ID.test(c.slug ?? "")) fail(`${at}.slug`, "must be lowercase-with-dashes");
   if (c.id !== c.slug) fail(`${at}.id`, "must match the slug");
-  if (!existsSync(join("src/app/projects", c.slug, "page.js"))) fail(`${at}.slug`, `needs a page at src/app/projects/${c.slug}/page.js (copy an existing one and change the slug)`);
+  if (!existsSync(page)) fail(`${at}.slug`, `needs a page at ${page} (copy an existing one and change the slug)`);
   if (c.project !== undefined && !projectIds.has(c.project)) fail(`${at}.project`, `"${c.project}" is not a project id`);
   for (const k of ["title", "kicker", "summary"]) str(c[k], `${at}.${k}`);
   if (c.marginNote !== undefined) str(c.marginNote, `${at}.marginNote`);
@@ -227,7 +228,109 @@ caseStudies.forEach((c, i) => {
     str(s.label, `${at}.sections[${j}].label`);
     list(s.blocks, `${at}.sections[${j}].blocks`) && s.blocks.forEach((b, k) => block(b, `${at}.sections[${j}].blocks[${k}]`));
   });
-});
+}
+caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join("src/app/projects", c.slug ?? "", "page.js")));
+
+// Grand Theatre show (src/content/grandTheatre). See README "Posting a Grand Theatre update".
+{
+  const G = "grandTheatre";
+  const DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const today = new Date().toISOString().slice(0, 10);
+  const date = (v, path) => {
+    if (typeof v !== "string" || !DATE.test(v) || Number.isNaN(Date.parse(v))) return fail(path, `must be a date like "2026-11-20", got ${JSON.stringify(v)}`);
+    if (v > today) fail(path, `is in the future (${v})`);
+  };
+  const actIds = new Set(acts.map((a) => a.id));
+  const cueIds = new Set(cues.map((c) => c.id));
+  const boothIds = new Set(booth.map((b) => b.id));
+  const sceneIds = new Set(scenes.map((s) => s.id));
+  const ref = (v, ids, path, what) => {
+    if (v !== undefined && !ids.has(v)) fail(path, `"${v}" is not an id in ${what}`);
+  };
+  const actRef = (v, path) => {
+    if (!actIds.has(v)) fail(path, `must be one of ${[...actIds].join(", ")}`);
+  };
+  const media = (m, path) => {
+    if (m?.kind === "image") {
+      asset(m.src, `${path}.src`);
+      str(m.alt, `${path}.alt`);
+    } else if (m?.kind === "video") {
+      asset(m.poster, `${path}.poster`);
+      asset(m.loop, `${path}.loop`);
+      str(m.caption, `${path}.caption`);
+      if (m.full !== undefined && !/^https:\/\/[a-z0-9]+\.supabase\.co\//.test(m.full)) fail(`${path}.full`, "must be a Supabase link (full videos never go in /public)");
+    } else fail(`${path}.kind`, 'must be "image" or "video"');
+  };
+
+  str(show.title, `${G}.show.title`);
+  str(show.pitch, `${G}.show.pitch`);
+  if (typeof show.published !== "boolean") fail(`${G}.show.published`, "must be true or false");
+  if (show.slug !== emissionsCaseStudy.slug) fail(`${G}.show.slug`, "must match the formal case study slug");
+  actRef(show.nowPlaying?.act, `${G}.show.nowPlaying.act`);
+  str(show.nowPlaying?.label, `${G}.show.nowPlaying.label`);
+  if (!DATE.test(show.openingNight ?? "")) fail(`${G}.show.openingNight`, 'must be a date like "2027-04-01"');
+  show.socials?.forEach((s, i) => href(s.href, `${G}.show.socials[${i}].href`));
+
+  list(acts, `${G}.acts`) && uniqueIds(acts, `${G}.acts`);
+  acts.forEach((a, i) => {
+    for (const k of ["number", "title", "dates", "line"]) str(a[k], `${G}.acts[${i}].${k}`);
+    if (!["work", "cool", "warm", "show"].includes(a.light)) fail(`${G}.acts[${i}].light`, "must be work, cool, warm or show");
+    if (!["done", "now", "next"].includes(a.status)) fail(`${G}.acts[${i}].status`, "must be done, now or next");
+  });
+  if (acts.filter((a) => a.status === "now").length !== 1) fail(`${G}.acts`, "needs exactly one act with status now");
+
+  list(scenes, `${G}.scenes`) && uniqueIds(scenes, `${G}.scenes`);
+  scenes.forEach((s, i) => {
+    const at = `${G}.scenes.${s.id ?? i}`;
+    date(s.date, `${at}.date`);
+    actRef(s.act, `${at}.act`);
+    if (!SCENE_TYPES.includes(s.type)) fail(`${at}.type`, `must be one of ${SCENE_TYPES.join(", ")}`);
+    str(s.title, `${at}.title`);
+    str(s.line, `${at}.line`);
+    ref(s.cue, cueIds, `${at}.cue`, "cues.js");
+    ref(s.booth, boothIds, `${at}.booth`, "booth.js");
+    if (s.type === "decision" && !s.cue) fail(`${at}.cue`, "a decision scene needs a cue");
+    if (s.type === "build" && !s.booth) fail(`${at}.booth`, "a build scene needs a booth exhibit");
+    if (s.room !== undefined && !["green-room", "booth", "prompt-book"].includes(s.room)) fail(`${at}.room`, "must be green-room, booth or prompt-book");
+    s.media?.forEach((m, j) => media(m, `${at}.media[${j}]`));
+    if (s.more !== undefined) {
+      str(s.more.body, `${at}.more.body`);
+      s.more.media?.forEach((m, j) => media(m, `${at}.more.media[${j}]`));
+    }
+  });
+
+  list(cues, `${G}.cues`) && uniqueIds(cues, `${G}.cues`);
+  cues.forEach((c, i) => {
+    const at = `${G}.cues.${c.id ?? i}`;
+    if (c.number !== i + 1) fail(`${at}.number`, `must be ${i + 1} (cues are numbered in order with no gaps)`);
+    date(c.date, `${at}.date`);
+    actRef(c.act, `${at}.act`);
+    if (!["tech", "product", "client", "team", "money", "handoff"].includes(c.area)) fail(`${at}.area`, "must be tech, product, client, team, money or handoff");
+    str(c.call, `${at}.call`);
+    str(c.why, `${at}.why`);
+    ref(c.scene, sceneIds, `${at}.scene`, "scenes.js");
+    ref(c.booth, boothIds, `${at}.booth`, "booth.js");
+  });
+
+  list(booth, `${G}.booth`) && uniqueIds(booth, `${G}.booth`);
+  booth.forEach((b, i) => {
+    for (const k of ["label", "title", "body"]) str(b[k], `${G}.booth[${i}].${k}`);
+    list(b.cues, `${G}.booth[${i}].cues`) && b.cues.forEach((id, j) => ref(id, cueIds, `${G}.booth[${i}].cues[${j}]`, "cues.js"));
+  });
+
+  list(cast, `${G}.cast`) && uniqueIds(cast, `${G}.cast`);
+  cast.forEach((p, i) => ["name", "role"].forEach((k) => str(p[k], `${G}.cast[${i}].${k}`)));
+
+  checkStudy(emissionsCaseStudy, `${G}.caseStudy`, join("src/app/projects", emissionsCaseStudy.slug, "case-study", "page.js"));
+
+  // Privacy: client staff are never named and internal links never ship. Add to this list freely.
+  const BLOCKED = [/\bBen\b/, /\bPaul\b/, /UWO-TSI/i, /figma\.com/i, /drive\.google/i, /discord\.(gg|com)/i, /neon\.tech/i, /clerk\.(accounts|com)/i, /@grandtheatre\.com/i];
+  const text = JSON.stringify({ show, acts, scenes, cues, booth, cast, emissionsCaseStudy });
+  BLOCKED.forEach((re) => {
+    const hit = text.match(re);
+    if (hit) fail(G, `contains "${hit[0]}", which must never be published (client staff names and internal links are blocked)`);
+  });
+}
 
 for (const [name, items] of [["projects", projects], ["experience", experience]]) {
   const marks = items.filter((x) => x.highlight !== undefined);
@@ -263,4 +366,4 @@ if (errors.length) {
   console.error("\nSee src/content/README.md for the shape of each file.\n");
   process.exit(1);
 }
-console.log(`check-content: OK (${projects.length} projects, ${caseStudies.length} case studies, ${gallery.length} photos, ${experience.length} roles)`);
+console.log(`check-content: OK (${projects.length} projects, ${caseStudies.length} case studies, ${scenes.length} theatre scenes, ${cues.length} cues, ${gallery.length} photos, ${experience.length} roles)`);

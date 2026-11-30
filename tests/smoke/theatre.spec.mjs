@@ -1,0 +1,62 @@
+import { test, expect } from "@playwright/test";
+import { watchErrors } from "../routes.mjs";
+import { show, acts, cues, ROOMS } from "../../src/content/grandTheatre/index.js";
+
+// The Grand Theatre show is hidden until show.published is true. A normal build must 404 it and
+// nothing may link to it. A build made with THEATRE_PREVIEW=1 renders it (run this spec with the
+// same variable set so it knows which mode it's testing).
+const SHOW = `/projects/${show.slug}`;
+const STUDY = `${SHOW}/case-study`;
+const preview = show.published || process.env.THEATRE_PREVIEW === "1";
+
+test.describe("grand theatre while hidden", () => {
+  test.skip(preview, "this build shows the theatre");
+
+  test("both routes 404", async ({ page }) => {
+    for (const path of [SHOW, STUDY]) {
+      const res = await page.goto(path);
+      expect(res.status(), path).toBe(404);
+    }
+  });
+
+  test("nothing on the site points at it", async ({ page, request }) => {
+    const index = await (await request.get("/palette-index.json")).text();
+    expect(index).not.toContain(show.slug);
+    for (const path of ["/", "/projects", "/resume"]) {
+      await page.goto(path);
+      await expect(page.locator(`a[href*="${show.slug}"]`)).toHaveCount(0);
+    }
+  });
+});
+
+test.describe("grand theatre preview", () => {
+  test.skip(!preview, "build with THEATRE_PREVIEW=1 to test the page itself");
+
+  test("the show renders every room, act and cue from content", async ({ page }) => {
+    const errors = watchErrors(page);
+    const supabase = [];
+    page.on("request", (r) => /supabase\.co/.test(r.url()) && supabase.push(r.url()));
+    await page.goto(SHOW);
+    for (const r of ROOMS) await expect(page.locator(`section#${r.id}`)).toBeAttached();
+    for (const a of acts) await expect(page.getByRole("heading", { name: new RegExp(`Act ${a.number}: ${a.title}`) })).toBeAttached();
+    await expect(page.locator('[id^="cue-"]')).toHaveCount(cues.length);
+    if (!show.published) await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    expect(supabase, "no Supabase media on load").toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test("a hash deep link lands on that cue", async ({ page }) => {
+    await page.goto(`${SHOW}#cue-apis-for-facts`);
+    await expect(page.locator("#cue-apis-for-facts")).toBeInViewport();
+  });
+
+  test("the formal case study renders and links back", async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(STUDY);
+    await expect(page.getByRole("heading", { level: 1, name: "Grand Theatre Emissions Dashboard" })).toBeVisible();
+    await page.goto(SHOW);
+    await page.getByRole("link", { name: "Read the formal case study" }).click();
+    await expect(page).toHaveURL(new RegExp(`${STUDY}$`));
+    expect(errors).toEqual([]);
+  });
+});

@@ -1,0 +1,102 @@
+// The timeline. Most updates are one new entry at the bottom of this list.
+//
+// type decides the room it also shows up in:
+//   moment | food | timelapse | team -> Green Room
+//   build    -> Booth (set `booth` to an id in booth.js)
+//   decision -> Prompt Book (set `cue` to an id in cues.js)
+//   client | milestone -> Stage only
+// Every scene appears on the Stage under its act.
+//
+// media items: { kind: "image", src, alt }
+//              { kind: "video", poster, loop, full?, caption }   full = Supabase link, plays on press only
+// `more` is the "how it really went" view. Leave it out for quick moments.
+// Media is added once Junior picks it; scenes without media render text only.
+
+export const scenes = [
+  {
+    id: "the-spreadsheet", date: "2026-10-08", act: "scoping", type: "milestone",
+    title: "The spreadsheet we're replacing",
+    line: "300 hand-typed rows, a formula on each one, about 150 tonnes of CO2e.",
+    more: {
+      body: "The theatre tracks everything it buys and moves in one Excel workbook: a sheet per department, 24 columns, factors looked up by hand from a 95-item reference list. Getting a theatre-wide total means merging sheets. There's a column for an eco-friendly alternative, and it's filled in on 14% of rows. The \"used eco option\" box was never ticked once.",
+    },
+  },
+  {
+    id: "whiteboard-scoping", date: "2026-10-10", act: "scoping", type: "milestone",
+    title: "Scoping it on a whiteboard",
+    line: "Sixteen photos of whiteboard turned into a mind map, a roadmap and a 13-slide client deck.",
+    more: {
+      body: "After the first client call, a friend and I mapped the whole system on a whiteboard: who logs what, how an item becomes a number, what the client sees. I turned it into draw.io diagrams I could present and edit myself, instead of a built interactive roadmap nobody on the team could maintain.",
+    },
+  },
+  {
+    id: "dev-kickoff", date: "2026-10-25", act: "scoping", type: "team",
+    title: "Kickoff: three designing, three researching, everyone learning",
+    line: "A 20-slide kickoff deck in the Grand's brand and a plan for six devs at five hours a week.",
+    cue: "research-without-ai",
+    more: {
+      body: "Three devs took wireframes, three took research (scrapers, carbon APIs, the building's automation system), and everyone started on React, SQL and FastAPI with a tiny version of our app as homework. The first deck came out in generic colours and I rejected it. The second one used the theatre's red and black.",
+    },
+  },
+  {
+    id: "backend-talk", date: "2026-11-05", act: "foundations", type: "team",
+    title: "Teaching the backend in 18 minutes",
+    line: "FastAPI, schemas, ORMs and row-level security, cut down from a 90-minute outline.",
+    more: {
+      body: "The first outline ran 90 minutes. Nobody learns anything in 90 minutes of slides at a club meeting, so I cut it to the parts the team needed that week. My one-line version of Pydantic: a form template with a bouncer at the door.",
+    },
+  },
+  {
+    id: "repo-setup", date: "2026-11-10", act: "foundations", type: "build",
+    title: "Setting up the repo myself",
+    line: "Monorepo, Biome, Ruff, pre-commit, Docker and CI, set up by hand on Windows.",
+    booth: "monorepo-ci", cue: "foundations-first",
+    more: {
+      body: "The pre-commit Biome hook failed with \"/bin/sh not found\" on Windows, then a nested-config error. The first CI run failed on a type that only exists after Next generates it, and a later one failed on permissions. Each fix went into the README so the next person on Windows doesn't hit the same wall.",
+    },
+  },
+  {
+    id: "api-pivot", date: "2026-11-11", act: "foundations", type: "decision",
+    title: "The API pivot",
+    line: "Carbon calculator APIs turned out to be black boxes, so we own the math.",
+    cue: "apis-for-facts", booth: "intake-pipeline",
+    more: {
+      body: "The devs' research compared SQUAKE, Carbon Interface and Green Calculus. None confirmed Canadian factors and none show their work. I asked the team to talk through the problem before jumping to tools, and we flipped what the APIs are for: they answer factual questions (how far, which airport), and our own engine turns those facts into CO2e.",
+    },
+  },
+  {
+    id: "schema-review", date: "2026-11-16", act: "foundations", type: "build",
+    title: "Schema v1 to v2",
+    line: "Reviewed the devs' draft schema and kept their one-big-table idea.",
+    booth: "schema", cue: "one-big-table",
+  },
+  {
+    id: "database-live", date: "2026-11-18", act: "foundations", type: "build",
+    title: "Database live on main",
+    line: "17 tables, the first migration, seed data and a health check, merged to main.",
+    booth: "stack",
+  },
+  {
+    id: "sprint-one", date: "2026-11-19", act: "foundations", type: "team",
+    title: "Sprint 1 tickets",
+    line: "Auth for Ali, lookup endpoints for Ethan, carbon math for Neye.",
+    cue: "tickets-by-skill",
+    more: {
+      body: "Each ticket has context, a contract to code against before the backend exists, exact file paths, acceptance criteria, tests, a five-hour time box and three AI rules: never paste secrets, don't let AI invent the API shape, and understand what you ship. I took out the ready-made AI prompts so the devs write the code themselves.",
+    },
+  },
+  {
+    id: "first-client-visit", date: "2026-11-20", act: "foundations", type: "client",
+    title: "First client meeting and tour",
+    line: "The client said it best: progress, not perfection.",
+  },
+  {
+    id: "wireframe-feedback", date: "2026-11-28", act: "foundations", type: "client",
+    title: "The client reviews our wireframes",
+    line: "New categories, three user levels, hidden prices and a drafts inbox.",
+    cue: "never-edit-a-sprint",
+    more: {
+      body: "The client added Materials, Printing and Utilities as categories, asked for three user levels and groups, wanted prices hidden from most staff, and asked for a \"Your Drafts\" list for anything that comes in by email. I mapped every request to a backend change and moved all of it to sprint 2.",
+    },
+  },
+];

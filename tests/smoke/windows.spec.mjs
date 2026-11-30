@@ -354,7 +354,7 @@ test("double-clicking a project without a case study opens its live site", async
   await expect(explorer.locator(".wa-file-badge")).toHaveCount(0);
   const popup = context.waitForEvent("page");
   await explorer.getByRole("option").filter({ hasText: "Distributed URL Shortener" }).dblclick();
-  expect((await popup).url()).toContain("urlshortener");
+  expect((await popup).url()).toContain("mlh-meta-production-engineering-hack");
   await explorer.getByRole("option").filter({ hasText: "Internship Alert Pipeline" }).dblclick();
   await expect(page.locator(".win[data-focused]")).toHaveAttribute("aria-label", "Grind");
 });
