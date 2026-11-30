@@ -1,0 +1,72 @@
+[
+  {
+    "route": "/",
+    "script": 312,
+    "stylesheet": 35,
+    "font": 125,
+    "image": 176,
+    "media": 1160,
+    "document": 20,
+    "other": 42
+  },
+  {
+    "route": "/resume",
+    "script": 255,
+    "stylesheet": 28,
+    "font": 125,
+    "image": 57,
+    "media": 0,
+    "document": 24,
+    "other": 26
+  },
+  {
+    "route": "/projects/jam",
+    "script": 275,
+    "stylesheet": 28,
+    "font": 125,
+    "image": 7,
+    "media": 0,
+    "document": 12,
+    "other": 27
+  },
+  {
+    "route": "/projects/pimplenet",
+    "script": 275,
+    "stylesheet": 28,
+    "font": 125,
+    "image": 67,
+    "media": 0,
+    "document": 13,
+    "other": 27
+  },
+  {
+    "route": "/projects/vault",
+    "script": 275,
+    "stylesheet": 28,
+    "font": 125,
+    "image": 7,
+    "media": 0,
+    "document": 14,
+    "other": 27
+  },
+  {
+    "route": "/music",
+    "script": 253,
+    "stylesheet": 35,
+    "font": 125,
+    "image": 1823,
+    "media": 0,
+    "document": 5,
+    "other": 2
+  },
+  {
+    "route": "/grind",
+    "script": 304,
+    "stylesheet": 28,
+    "font": 125,
+    "image": 7,
+    "media": 0,
+    "document": 144,
+    "other": 27
+  }
+]

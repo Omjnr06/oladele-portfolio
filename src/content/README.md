@@ -24,7 +24,8 @@ Inline formatting in text fields: `*words*` = emphasis, `[label](https://link)` 
 | A skill | `resume.js` → `skills` | Add to the right `items` list |
 | A photo in the home gallery | `gallery.js` | Put the image in `public/assets/images/`, add an entry |
 | A social link | `contact.js` | Needs an `icon` the site knows: email, linkedin, github, devpost, instagram, x |
-| A case study (e.g. Grand Theatre) | `caseStudies/` | See below |
+| A case study | `caseStudies/` | See below |
+| A Grand Theatre update (photo, decision, milestone) | `grandTheatre/scenes.js` | See "Posting a Grand Theatre update" |
 | A music clip | `src/app/music/data/musicLibrary.js` | Music keeps its own data for now |
 | A search synonym (e.g. "llm" should find "OpenAI") | `searchAliases.js` | Add the word to the right group, or add a group |
 
@@ -131,3 +132,44 @@ project's own brand colour and never changes with the theme.
 
 A new **kind** of block = add it to `src/app/components/caseStudy/Blocks.jsx` (Modern), to the
 list in `scripts/check-content.mjs`, and to each pack's renderer once packs exist.
+
+## Posting a Grand Theatre update
+
+The Grand Theatre show (`/projects/emissions-dashboard`) lives in `grandTheatre/`. It stays
+hidden (404 on the live site, linked from nowhere) until `published: true` in `show.js`. You can
+see it in `npm run dev` and on Vercel preview deploys.
+
+| File | What's in it |
+| --- | --- |
+| `show.js` | Title, pitch, **Now playing** (`nowPlaying.act` + `label`), opening night, social links, photo credits, `published` |
+| `acts.js` | The 4 acts. Move `status: "now"` along as the project moves |
+| `scenes.js` | The timeline. **Most updates are one new scene** |
+| `cues.js` | Prompt Book decisions, numbered in order |
+| `booth.js` | Booth exhibits (how it's built) |
+| `cast.js` | Credits. Add a dev's one-word `review` when they send it |
+| `caseStudy.js` | The formal case study (normal blocks, see above) |
+
+**To post an update:**
+
+1. Put the photos/clips in a folder and run
+   `npm run theatre-media -- --from "<folder>"` (add `--start 12` to start a clip's loop 12 s in).
+   It writes small files to `public/assets/theatre/` and prints a `media: [...]` block to paste.
+   iPhone HEIC photos need `pip install pillow-heif` once.
+2. Upload the **original** clip to the Supabase `portfolio-media` bucket and put its link in `full`
+   (it only streams when someone presses play).
+3. Add a scene to the bottom of `scenes.js`:
+   ```js
+   {
+     id: "pizza-after-sprint-2", date: "2026-12-09", act: "build", type: "food",
+     title: "Pizza after sprint 2",
+     line: "One sentence for the timeline.",
+     media: [ /* pasted from step 1, fill in the TODOs */ ],
+     more: { body: "Optional: how it really went." },   // leave out for quick moments
+   }
+   ```
+   `type` decides which room it also appears in: `moment`, `food`, `timelapse`, `team` → Green
+   Room; `build` (needs `booth`) → Booth; `decision` (needs `cue`) → Prompt Book; `client`,
+   `milestone` → Stage only.
+4. A new decision? Add a cue to the end of `cues.js` with the next `number`.
+5. `npm run check-content`. It catches broken links between files, missing alt text, future dates,
+   and **blocks client staff names and internal links** (list in `scripts/check-content.mjs`).
