@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
+import { play } from "./sound";
 
 // The Stage after the curtain: a sticky lit backdrop behind the acts. Whichever act is in the
 // middle of the screen sets the lighting preset (CSS opacity crossfades). The followspot follows
@@ -54,7 +55,12 @@ export default function ActsStage({ acts, children }) {
     const io = new IntersectionObserver(
       (entries) => {
         const hit = entries.find((e) => e.isIntersecting);
-        if (hit) setLight(hit.target.dataset.light);
+        if (hit) {
+          setLight((prev) => {
+            if (prev !== hit.target.dataset.light) play("clunk");
+            return hit.target.dataset.light;
+          });
+        }
       },
       { rootMargin: "-45% 0px -45% 0px" },
     );
