@@ -1,0 +1,312 @@
+/* Grand Theatre show. Every rule is scoped under .gt so nothing leaks to other pages.
+   Motion rules: transform + opacity only. No animated filters, no blend modes, no backdrop blur
+   except the room nav. */
+
+.gt {
+  --gt-doors-h: min(24svh, 220px);
+  --gt-bg: #0d0a09;
+  --gt-surface: #161211;
+  --gt-line: #2a2321;
+  --gt-text: #f3eeea;
+  --gt-muted: #a39890;
+  --gt-red: #cf2228;
+  --gt-red-deep: #a80506;
+  --gt-red-text: #e5484d; /* red for text under 24px: 4.9:1 on the bg (Grand red is 3.7:1) */
+  --gt-bulb: #ffd9a0;
+  --gt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--gt-bg);
+  color: var(--gt-text);
+  font-family: var(--font-ubuntu), system-ui, sans-serif;
+  overflow-x: clip;
+}
+.gt-display {
+  font-family: var(--font-oswald), sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+.gt-kicker {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gt-muted);
+}
+.gt a:focus-visible,
+.gt button:focus-visible {
+  outline: 2px solid var(--gt-red);
+  outline-offset: 3px;
+}
+
+/* ---------- Intro: the set (photo), sized to cover the viewport at the photo's 3:2 ratio so
+   percentage positions inside it always land on the same spot in the photo. */
+.gt-set {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 150svh);
+  height: max(100svh, 66.667vw);
+  translate: -50% -50%;
+  transform-origin: 50% 52.3%;
+}
+.gt-set img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+/* The proscenium opening in the photo (measured on Tourism-97). */
+.gt-opening {
+  position: absolute;
+  left: 36.6%;
+  top: 38.8%;
+  width: 26.8%;
+  height: 27%;
+  overflow: hidden;
+  border-radius: 50% 50% 0 0 / 22% 22% 0 0;
+  background: radial-gradient(60% 70% at 50% 35%, #2a1c17 0%, #120d0b 60%, #0d0a09 100%);
+}
+.gt-opening::after {
+  /* stage floor edge */
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 8%;
+  background: linear-gradient(#1d1513, #0d0a09);
+  border-top: 1px solid #3a2b24;
+}
+.gt-curtain {
+  position: absolute;
+  inset: -2% 0 0 0;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.35) 0%, transparent 18%, transparent 80%, rgb(0 0 0 / 0.45) 100%),
+    repeating-linear-gradient(90deg, #6d0a0d 0%, #a4161b 2.2%, #c22027 3.4%, #8e1216 5%, #5c0709 6.25%);
+  box-shadow: inset 0 -10px 0 -4px #b8892f, inset 0 -14px 0 -4px #6d4a12;
+  will-change: transform;
+}
+
+/* ---------- Intro: the Lobby facade, split in two so the doors can open. */
+.gt-facade {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.gt-facade-l { clip-path: inset(0 50% 0 0); }
+.gt-facade-r { clip-path: inset(0 0 0 50%); }
+.gt-wall {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 45% at 50% 18%, rgb(255 200 140 / 0.10), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.018) 0 2px, transparent 2px 120px),
+    linear-gradient(#110c0b, #0b0807 70%, #070505);
+}
+.gt-wall.gt-wall-static { position: relative; inset: auto; }
+.gt-doors {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(44vw, 320px);
+  height: var(--gt-doors-h);
+  translate: -50% 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px 10px 0;
+  background: #1c1412;
+  border: 1px solid #3a2b24;
+  border-bottom: 0;
+}
+.gt-door {
+  position: relative;
+  background: linear-gradient(90deg, #4a0608, #6a0b0e 50%, #4a0608);
+  border: 1px solid #2a0405;
+}
+.gt-door::before {
+  /* window */
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 12%;
+  height: 34%;
+  background: linear-gradient(#ffcf91, #b36a2a);
+  opacity: 0.55;
+  border: 2px solid #2a0405;
+}
+.gt-door::after {
+  /* brass handle */
+  content: "";
+  position: absolute;
+  top: 58%;
+  width: 4px;
+  height: 18%;
+  background: #c79a45;
+  border-radius: 2px;
+}
+.gt-door:first-child::after { right: 10%; }
+.gt-door:last-child::after { left: 10%; }
+
+/* Marquee sign with two alternating bulb strips per side (opacity only = cheap chase). */
+.gt-marquee {
+  position: relative;
+  padding: 28px 32px;
+  background: #0a0706;
+  border: 2px solid #3a2b24;
+  box-shadow: 0 0 0 6px #120d0b, 0 24px 80px -20px rgb(255 190 120 / 0.25);
+}
+.gt-bulbs {
+  position: absolute;
+  pointer-events: none;
+  --dot: radial-gradient(circle, var(--gt-bulb) 0 2.5px, rgb(255 217 160 / 0.35) 3.5px, transparent 5px);
+}
+.gt-bulbs-x { left: 8px; right: 8px; height: 12px; background: var(--dot) 0 50% / 24px 12px repeat-x; }
+.gt-bulbs-y { top: 8px; bottom: 8px; width: 12px; background: var(--dot) 50% 0 / 12px 24px repeat-y; }
+.gt-bulbs-top { top: 2px; }
+.gt-bulbs-bottom { bottom: 2px; }
+.gt-bulbs-left { left: 2px; }
+.gt-bulbs-right { right: 2px; }
+.gt-bulbs-x.gt-bulbs-b { background-position: 12px 50%; }
+.gt-bulbs-y.gt-bulbs-b { background-position: 50% 12px; }
+.gt-bulbs-a { animation: gt-chase 1.2s steps(1) infinite; }
+.gt-bulbs-b { animation: gt-chase 1.2s steps(1) infinite reverse; }
+@keyframes gt-chase {
+  0% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.gt-paused .gt-bulbs { animation-play-state: paused; }
+
+/* ---------- Stage lighting: four act presets, crossfaded by opacity only. */
+.gt-backdrop {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: radial-gradient(90% 60% at 50% 100%, #1a1210 0%, var(--gt-bg) 70%);
+}
+.gt-wash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 900ms var(--gt-ease);
+}
+.gt-wash-work { background: radial-gradient(80% 70% at 50% 0%, rgb(236 226 206 / 0.12), transparent 70%); }
+.gt-wash-cool { background: radial-gradient(70% 75% at 30% 0%, rgb(120 160 225 / 0.20), transparent 70%), radial-gradient(60% 70% at 75% 0%, rgb(150 180 230 / 0.12), transparent 70%); }
+.gt-wash-warm { background: radial-gradient(75% 75% at 50% 0%, rgb(255 165 85 / 0.22), transparent 70%), radial-gradient(50% 40% at 50% 100%, rgb(207 34 40 / 0.10), transparent 80%); }
+.gt-wash-show { background: radial-gradient(85% 80% at 50% 0%, rgb(255 214 160 / 0.26), transparent 70%), radial-gradient(60% 45% at 50% 100%, rgb(207 34 40 / 0.16), transparent 80%); }
+.gt-backdrop[data-light="work"] .gt-wash-work,
+.gt-backdrop[data-light="cool"] .gt-wash-cool,
+.gt-backdrop[data-light="warm"] .gt-wash-warm,
+.gt-backdrop[data-light="show"] .gt-wash-show { opacity: 1; }
+
+/* The one decorative effect: haze in a beam from the rig. */
+.gt-haze {
+  position: absolute;
+  left: 50%;
+  top: -10%;
+  width: 70vmin;
+  height: 120%;
+  translate: -50% 0;
+  background: linear-gradient(180deg, rgb(255 236 210 / 0.07), transparent 85%);
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+/* The followspot (signature). Moved with transform only. */
+.gt-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 240 220 / 0.13) 0%, rgb(255 240 220 / 0.05) 45%, transparent 70%);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.gt-status-now { color: var(--gt-red-text); }
+.gt-hint { bottom: calc(var(--gt-doors-h) + 24px); }
+
+/* ---------- Room nav (portalled to body). */
+.gt-nav {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  translate: -50% 0;
+  z-index: 60;
+  display: flex;
+  gap: 4px;
+  max-width: calc(100vw - 32px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(13 10 9 / 0.78);
+  border: 1px solid var(--gt-line);
+  backdrop-filter: blur(10px);
+  font-family: var(--font-ubuntu), sans-serif;
+}
+.gt-nav button {
+  position: relative;
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gt-muted);
+  transition: color 160ms ease-out, transform 120ms var(--gt-ease);
+}
+.gt-nav button:hover { color: var(--gt-text); }
+.gt-nav button:active { transform: scale(0.97); }
+.gt-nav button[aria-current="true"] { color: var(--gt-text); }
+.gt-nav-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgb(207 34 40 / 0.22);
+  border: 1px solid rgb(207 34 40 / 0.55);
+}
+.gt-top {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  pointer-events: none;
+  font-family: var(--font-ubuntu), sans-serif;
+  font-size: 13px;
+}
+.gt-top a {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 4px;
+  color: var(--gt-text);
+  background: rgb(13 10 9 / 0.6);
+  border: 1px solid var(--gt-line);
+  transition: border-color 160ms ease-out, color 160ms ease-out;
+}
+.gt-top a:hover { border-color: var(--gt-red); }
+
+@media (min-width: 641px) {
+  .gt-top-short { display: none; }
+}
+@media (max-width: 640px) {
+  .gt-nav button { padding: 0 10px; font-size: 12px; }
+  .gt-top-long { display: none; }
+  .gt-top { padding: 12px; font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-bulbs { animation: none !important; }
+  .gt-wash { transition: none; }
+}

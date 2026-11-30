@@ -22,7 +22,7 @@ export const scenes = [
     },
   },
   {
-    id: "whiteboard-scoping", date: "2026-10-10", act: "scoping", type: "milestone",
+    id: "whiteboard-scoping", date: "2026-10-08", act: "scoping", type: "milestone",
     title: "Scoping it on a whiteboard",
     line: "Sixteen photos of whiteboard turned into a mind map, a roadmap and a 13-slide client deck.",
     more: {
@@ -79,15 +79,15 @@ export const scenes = [
   {
     id: "sprint-one", date: "2026-11-19", act: "foundations", type: "team",
     title: "Sprint 1 tickets",
-    line: "Auth for Ali, lookup endpoints for Ethan, carbon math for Neye.",
+    line: "Three tickets sized to three skill levels, five hours each.",
     cue: "tickets-by-skill",
     more: {
       body: "Each ticket has context, a contract to code against before the backend exists, exact file paths, acceptance criteria, tests, a five-hour time box and three AI rules: never paste secrets, don't let AI invent the API shape, and understand what you ship. I took out the ready-made AI prompts so the devs write the code themselves.",
     },
   },
   {
-    id: "first-client-visit", date: "2026-11-20", act: "foundations", type: "client",
-    title: "First client meeting and tour",
+    id: "first-client-visit", date: "2026-11-18", act: "foundations", type: "client",
+    title: "First visit to the Grand",
     line: "The client said it best: progress, not perfection.",
   },
   {

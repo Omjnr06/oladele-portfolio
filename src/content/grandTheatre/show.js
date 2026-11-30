@@ -6,16 +6,17 @@ export const show = {
   published: false,
   slug: "emissions-dashboard",
   title: "Grand Theatre Emissions Dashboard",
+  marquee: "Carbon Emissions Dashboard", // the big lit sign in the Lobby
   pitch: "A carbon tracker for a 125-year-old theatre, built by a student team I lead. The project runs until April 2027, so this page gets a new scene whenever something happens.",
-  quote: { text: "Progress, not perfection.", who: "The Grand Theatre, at our first meeting" },
+  quote: { text: "Progress, not perfection.", who: "The Grand Theatre, on our first visit" },
   nowPlaying: { act: "build", label: "Sprint 2" },
   openingNight: "2027-04-01",
   role: "Product manager, co-leading with Adeline Lue Sang",
   org: "Tech for Social Impact (TSI), Western University",
-  // Swap these for the actual post links once Junior sends them (profile links until then).
   socials: [
-    { id: "linkedin", label: "As posted on LinkedIn", href: "https://www.linkedin.com/in/oladele-magbadelo" },
-    { id: "x", label: "As posted on X", href: "https://x.com/magbadelojr" },
+    { id: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com/in/oladele-magbadelo" },
+    { id: "x", label: "X", href: "https://x.com/magbadelojr" },
   ],
-  photoCredits: ["Dahlia Katz", "Damian Dudek"],
+  // Theatre photos are the Grand's own. Name the photographer once Junior confirms who shot the "Tourism" set.
+  photoCredit: "Theatre photography courtesy of the Grand Theatre",
 };
