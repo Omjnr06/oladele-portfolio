@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { m as motion, useReducedMotion } from "framer-motion";
+import { play, restoreSound, setSound, soundOn, subscribeSound } from "./sound";
 
 // Fixed room nav + top bar. Portalled to <body> because template.js wraps pages in a transformed
 // element, which would break position: fixed.
@@ -12,6 +13,9 @@ const snappy = { type: "spring", stiffness: 550, damping: 38, mass: 0.8 };
 
 export default function RoomNav({ rooms, studyHref }) {
   const mounted = useSyncExternalStore(noop, () => true, () => false);
+  const sound = useSyncExternalStore(subscribeSound, soundOn, () => false);
+
+  useEffect(() => restoreSound(), []);
   const [active, setActive] = useState(rooms[0].id);
   const reduced = useReducedMotion();
 
@@ -52,6 +56,7 @@ export default function RoomNav({ rooms, studyHref }) {
     const top = el.getBoundingClientRect().top + scrollY;
     scrollTo({ top: id === rooms[0].id ? 0 : top, behavior: reduced ? "auto" : "smooth" });
     history.replaceState(null, "", `#${id}`);
+    play("tick");
   };
 
   const onKey = (e, i) => {
@@ -68,6 +73,13 @@ export default function RoomNav({ rooms, studyHref }) {
         <Link href="/projects">Back to projects</Link>
         <Link href={studyHref} aria-label="Read the formal case study"><span className="gt-top-long">Read the formal case study</span><span className="gt-top-short">Formal case study</span></Link>
       </div>
+      <button type="button" className="gt-sound" aria-pressed={sound} onClick={() => setSound(!sound)} title={sound ? "Turn sound off" : "Turn sound on"}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M11 5 6 9H3v6h3l5 4V5z" />
+          {sound ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="m16 9 5 6M21 9l-5 6" />}
+        </svg>
+        <span className="sr-only">Sound</span>
+      </button>
       <nav className="gt-nav" aria-label="Rooms">
         {rooms.map((r, i) => (
           <button
