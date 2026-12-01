@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { watchErrors } from "../routes.mjs";
-import { show, acts, cues, ROOMS } from "../../src/content/grandTheatre/index.js";
+import { show, acts, cues, scenes, ROOMS } from "../../src/content/grandTheatre/index.js";
 
 // The Grand Theatre show is hidden until show.published is true. A normal build must 404 it and
 // nothing may link to it. A build made with THEATRE_PREVIEW=1 renders it (run this spec with the
@@ -38,7 +38,7 @@ test.describe("grand theatre preview", () => {
     page.on("request", (r) => /supabase\.co/.test(r.url()) && supabase.push(r.url()));
     await page.goto(SHOW);
     for (const r of ROOMS) await expect(page.locator(`#${r.id}`)).toBeAttached();
-    for (const a of acts) await expect(page.locator(`#act-${a.id} h3`)).toContainText(a.title);
+    for (const a of acts) await expect(page.locator(`#act-${a.id} h2`).first()).toContainText(a.title);
     await expect(page.locator('[id^="cue-"]')).toHaveCount(cues.length);
     if (!show.published) await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     expect(supabase, "no Supabase media on load").toEqual([]);
@@ -59,6 +59,26 @@ test.describe("grand theatre preview", () => {
     await expect(page.locator(".gt-marquee")).toBeInViewport();
     await expect(page.locator(".gt-curtain")).toHaveCount(0);
     await ctx.close();
+  });
+
+  test("intermissions count the Prompt Book, and no clip loads until its scene is on stage", async ({ page }) => {
+    const mp4 = [];
+    page.on("request", (r) => /\.mp4/.test(r.url()) && mp4.push(r.url()));
+    await page.goto(SHOW);
+    for (const a of acts.filter((x) => x.status === "done" && x.intermission)) await expect(page.locator(`#intermission-${a.id}`)).toBeAttached();
+    const last = acts.filter((x) => x.status === "done" && x.intermission?.some((s) => s.value === "decisions")).at(-1);
+    if (last) await expect(page.locator(`#intermission-${last.id} [aria-label="${cues.length}"]`)).toBeAttached();
+    expect(mp4, "no video on load").toEqual([]);
+  });
+
+  test("a scene opens how it really went, and Escape closes it", async ({ page }) => {
+    const scene = scenes.find((s) => s.more);
+    await page.goto(`${SHOW}#scene-${scene.id}`);
+    await page.waitForTimeout(1500);
+    await page.locator(".gt-flown:not([inert]) .gt-more").first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
   test("a hash deep link lands on that cue", async ({ page }) => {

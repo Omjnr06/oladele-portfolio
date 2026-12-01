@@ -1,9 +1,7 @@
 // The formal case study (/projects/emissions-dashboard/case-study). Same shape as caseStudies/*.js,
 // rendered by the normal CaseStudy component so it works in every look. It is deliberately NOT in
 // caseStudies/index.js until the show is published (that list feeds search and the Windows apps).
-import { cues } from "./cues.js";
-import { booth } from "./booth.js";
-import { show } from "./show.js";
+import { cues, booth, show } from "./index.js";
 
 const cue = (id) => cues.find((c) => c.id === id);
 const point = (id) => ({ title: `Cue ${cue(id).number}: ${cue(id).call}`, body: cue(id).why });

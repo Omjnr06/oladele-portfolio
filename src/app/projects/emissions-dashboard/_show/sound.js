@@ -8,6 +8,7 @@
 //   curtain - a soft cloth sweep (filtered noise swelling and falling)
 //   clunk   - a lamp striking (a low thump with a short click on top)
 //   tick    - a quiet tick for room changes
+//   fly     - a short rope-and-air swish when a scene flies in
 
 const KEY = "gt-sound";
 const listeners = new Set();
@@ -176,4 +177,5 @@ export function play(name) {
     burst({ dur: 0.08, from: 2400, to: 1400, q: 1.5, gain: 0.9, attack: 0.08 });
     ring(950, 0.25, 0.12);
   } else if (name === "tick") burst({ dur: 0.05, from: 2800, to: 2400, q: 3, gain: 0.35, attack: 0.1 });
+  else if (name === "fly") burst({ dur: 0.55, from: 350, to: 900, q: 0.7, gain: 0.3, attack: 0.4 }); // a piece flying in on its lines
 }

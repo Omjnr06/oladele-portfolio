@@ -254,6 +254,7 @@ caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join(
     if (m?.kind === "image") {
       asset(m.src, `${path}.src`);
       str(m.alt, `${path}.alt`);
+      if (m.fit !== undefined && m.fit !== "contain") fail(`${path}.fit`, 'can only be "contain" (leave it out to crop to fill)');
     } else if (m?.kind === "video") {
       asset(m.poster, `${path}.poster`);
       asset(m.loop, `${path}.loop`);
@@ -276,6 +277,16 @@ caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join(
     for (const k of ["number", "title", "dates", "line"]) str(a[k], `${G}.acts[${i}].${k}`);
     if (!["work", "cool", "warm", "show"].includes(a.light)) fail(`${G}.acts[${i}].light`, "must be work, cool, warm or show");
     if (!["done", "now", "next"].includes(a.status)) fail(`${G}.acts[${i}].status`, "must be done, now or next");
+    if (a.intermission !== undefined) {
+      list(a.intermission, `${G}.acts[${i}].intermission`) && a.intermission.forEach((st, j) => {
+        const at = `${G}.acts[${i}].intermission[${j}]`;
+        const v = st.value;
+        if (!(typeof v === "number" && v >= 0) && v !== "decisions" && !(typeof v === "string" && v.trim())) fail(`${at}.value`, 'must be a number, "decisions", or short text like "6–7"');
+        str(st.label, `${at}.label`);
+        str(st.note, `${at}.note`, { optional: true });
+      });
+      if (a.intermission.length > 4) fail(`${G}.acts[${i}].intermission`, "has more than 4 stats (keep the card to 4)");
+    }
   });
   if (acts.filter((a) => a.status === "now").length !== 1) fail(`${G}.acts`, "needs exactly one act with status now");
 
@@ -302,7 +313,6 @@ caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join(
   list(cues, `${G}.cues`) && uniqueIds(cues, `${G}.cues`);
   cues.forEach((c, i) => {
     const at = `${G}.cues.${c.id ?? i}`;
-    if (c.number !== i + 1) fail(`${at}.number`, `must be ${i + 1} (cues are numbered in order with no gaps)`);
     date(c.date, `${at}.date`);
     actRef(c.act, `${at}.act`);
     if (!["tech", "product", "client", "team", "money", "handoff"].includes(c.area)) fail(`${at}.area`, "must be tech, product, client, team, money or handoff");

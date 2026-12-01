@@ -84,8 +84,6 @@ export const projects = [
   },
   {
     id: "the-vault",
-    highlight: 1,
-    tagline: "Real bank sync and a safe to spend budget engine across Next.js and FastAPI.",
     code: "PROJECT 07",
     title: "The Vault - AI Financial Dashboard",
     categories: ["FULL STACK", "DATA SCIENCE"],
@@ -95,6 +93,19 @@ export const projects = [
     links: { github: "https://github.com/Omjnr06/ai-financial-dashboard" },
     media: { image: "/assets/images/financial-dashboard/dashboard-desktop.png", fit: "cover" },
     featured: 2,
+  },
+  {
+    id: "emissions-dashboard",
+    highlight: 1,
+    tagline: "Co-leading six developers on a carbon tracker for the 125-year-old Grand Theatre. The build, as it happens.",
+    code: "PROJECT 08",
+    title: "Grand Theatre Emissions Dashboard",
+    categories: ["FULL STACK"],
+    stack: ["Next.js", "TypeScript", "FastAPI", "PostgreSQL (Neon)", "SQLAlchemy", "Clerk", "Docker", "GitHub Actions"],
+    summary: "Product manager on a Tech for Social Impact team replacing the Grand Theatre's 300-row carbon spreadsheet with a web app staff can log in seconds. APIs supply the facts, our own engine does the CO2e math, and AI is a capped last resort. In progress until April 2027.",
+    caseStudy: "emissions-dashboard",
+    links: { live: "/projects/emissions-dashboard" },
+    media: { image: "/assets/theatre/plate-back-1280.webp", fit: "cover" },
   },
 ];
 

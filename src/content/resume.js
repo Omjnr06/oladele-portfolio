@@ -9,6 +9,7 @@ export const skills = [
 export const experience = [
   {
     id: "grand-theatre-pm",
+    project: "emissions-dashboard",
     logo: "/assets/logos/grand-theatre-color.png",
     highlight: 1,
     summary: "Leading 6 developers building a carbon tracking platform that replaces a 24 column Excel workflow across 9 departments.",
