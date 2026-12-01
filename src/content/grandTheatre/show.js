@@ -8,7 +8,7 @@ export const show = {
   title: "Grand Theatre Emissions Dashboard",
   marquee: "Carbon Emissions Dashboard", // the big lit sign in the Lobby
   pitch: "I'm co-leading six developers on a carbon emissions dashboard for the Grand Theatre in downtown London. My first time guiding a team, on work that helps a 125-year-old theatre see and shrink its carbon footprint.",
-  quote: { text: "Progress, not perfection.", who: "The Grand Theatre, on our first visit" },
+  quote: { text: "Progress, not perfection.", who: "The Grand Theatre Team, on our first visit" },
   nowPlaying: { act: "build", label: "Sprint 2" },
   openingNight: "2027-04-01",
   role: "Product manager, co-leading with Adeline Lue Sang",

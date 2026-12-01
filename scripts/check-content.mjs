@@ -281,7 +281,7 @@ caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join(
       list(a.intermission, `${G}.acts[${i}].intermission`) && a.intermission.forEach((st, j) => {
         const at = `${G}.acts[${i}].intermission[${j}]`;
         const v = st.value;
-        if (!(typeof v === "number" && v >= 0) && v !== "decisions" && !(typeof v === "string" && v.trim())) fail(`${at}.value`, 'must be a number, "decisions", or short text like "6–7"');
+        if (!(typeof v === "number" && v >= 0) && v !== "decisions" && !(typeof v === "string" && v.trim())) fail(`${at}.value`, 'must be a number, "decisions", or short text like "7–8"');
         str(st.label, `${at}.label`);
         str(st.note, `${at}.note`, { optional: true });
       });
@@ -302,7 +302,7 @@ caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join(
     ref(s.booth, boothIds, `${at}.booth`, "booth.js");
     if (s.type === "decision" && !s.cue) fail(`${at}.cue`, "a decision scene needs a cue");
     if (s.type === "build" && !s.booth) fail(`${at}.booth`, "a build scene needs a booth exhibit");
-    if (s.room !== undefined && !["green-room", "booth", "prompt-book"].includes(s.room)) fail(`${at}.room`, "must be green-room, booth or prompt-book");
+    if (s.room !== undefined && !["green-room", "booth", "decisions"].includes(s.room)) fail(`${at}.room`, "must be green-room, booth or decisions");
     s.media?.forEach((m, j) => media(m, `${at}.media[${j}]`));
     if (s.more !== undefined) {
       str(s.more.body, `${at}.more.body`);
@@ -326,10 +326,42 @@ caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join(
   booth.forEach((b, i) => {
     for (const k of ["label", "title", "body"]) str(b[k], `${G}.booth[${i}].${k}`);
     list(b.cues, `${G}.booth[${i}].cues`) && b.cues.forEach((id, j) => ref(id, cueIds, `${G}.booth[${i}].cues[${j}]`, "cues.js"));
+    // Every fader draws a diagram; each kind needs its own fields.
+    const d = b.diagram, at = `${G}.booth[${i}].diagram`;
+    if (!d || typeof d !== "object") return fail(at, "is required (what the panel draws)");
+    if (d.kind === "flow") {
+      list(d.stages, `${at}.stages`) && d.stages.forEach((s, j) => {
+        str(s.name, `${at}.stages[${j}].name`);
+        if (!s.items && !s.ladder) fail(`${at}.stages[${j}]`, "needs items or ladder");
+        if (s.items) strings(s.items, `${at}.stages[${j}].items`);
+        if (s.ladder) strings(s.ladder, `${at}.stages[${j}].ladder`);
+      });
+    } else if (d.kind === "stack") {
+      list(d.layers, `${at}.layers`) && d.layers.forEach((l, j) => ["name", "tech", "note"].forEach((k) => str(l[k], `${at}.layers[${j}].${k}`)));
+      str(d.side?.name, `${at}.side.name`); str(d.side?.tech, `${at}.side.tech`); str(d.wrap, `${at}.wrap`);
+    } else if (d.kind === "confidence") {
+      const TAGS = ["confirmed", "inferred", "default"];
+      TAGS.forEach((t) => str(d.tags?.[t], `${at}.tags.${t}`));
+      str(d.example?.title, `${at}.example.title`);
+      list(d.example?.rows, `${at}.example.rows`) && d.example.rows.forEach((r, j) => {
+        ["field", "value", "from"].forEach((k) => str(r[k], `${at}.example.rows[${j}].${k}`));
+        if (!TAGS.includes(r.tag)) fail(`${at}.example.rows[${j}].tag`, `must be ${TAGS.join(" | ")}`);
+      });
+    } else if (d.kind === "schema") {
+      list(d.versions, `${at}.versions`, { min: 2 }) && d.versions.forEach((v, j) => {
+        ["id", "label", "caption"].forEach((k) => str(v[k], `${at}.versions[${j}].${k}`));
+        if (!DATE.test(v.date ?? "")) fail(`${at}.versions[${j}].date`, "must be YYYY-MM-DD");
+        list(v.groups, `${at}.versions[${j}].groups`) && v.groups.forEach((g, k) => { str(g.name, `${at}.versions[${j}].groups[${k}].name`); strings(g.tables, `${at}.versions[${j}].groups[${k}].tables`); });
+      });
+      strings(d.changes, `${at}.changes`);
+    } else fail(`${at}.kind`, "must be flow | stack | confidence | schema");
   });
 
   list(cast, `${G}.cast`) && uniqueIds(cast, `${G}.cast`);
-  cast.forEach((p, i) => ["name", "role"].forEach((k) => str(p[k], `${G}.cast[${i}].${k}`)));
+  cast.forEach((p, i) => {
+    ["name", "role"].forEach((k) => str(p[k], `${G}.cast[${i}].${k}`));
+    if (p.review !== undefined && (str(p.review, `${G}.cast[${i}].review`), p.review.split(/\s+/).length > 12)) fail(`${G}.cast[${i}].review`, "keep reviews short (12 words max)");
+  });
 
   checkStudy(emissionsCaseStudy, `${G}.caseStudy`, join("src/app/projects", emissionsCaseStudy.slug, "case-study", "page.js"));
 

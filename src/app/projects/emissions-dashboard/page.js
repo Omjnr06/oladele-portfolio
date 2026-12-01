@@ -4,10 +4,11 @@ import Intro from "./_show/Intro";
 import ActsStage from "./_show/ActsStage";
 import StageActs from "./_show/StageActs";
 import RoomNav from "./_show/RoomNav";
+import Booth from "./_show/Booth";
 import "./_show/show.css";
 
-// Lobby + curtain (Pass 1/1.5) and the Stage: act titles, flown scenes, intermissions (Pass 2).
-// The Booth, Prompt Book, Green Room and Curtain Call are plain for now (Passes 3 and 4).
+// Lobby + curtain (Pass 1/1.5), the Stage (Pass 2), Tech (the Booth) and Decisions (Pass 3).
+// The Green Room and Curtain Call are plain for now (Pass 4).
 
 const POWERUP = `try{if(!location.hash&&!navigator.webdriver&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("gt-sign")){document.documentElement.dataset.gtPowerup="";sessionStorage.setItem("gt-sign","1")}}catch(e){}`;
 
@@ -15,7 +16,7 @@ const fmt = (iso, opts = { day: "numeric", month: "short", year: "numeric" }) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { ...opts, timeZone: "UTC" });
 
 // Rooms still being built say so, so the page can go live and keep growing.
-const IN_REHEARSAL = new Set(["booth", "prompt-book", "green-room", "curtain-call"]);
+const IN_REHEARSAL = new Set(["green-room", "curtain-call"]);
 
 function RoomHead({ id, children }) {
   const room = ROOMS.find((r) => r.id === id);
@@ -29,9 +30,14 @@ function RoomHead({ id, children }) {
   );
 }
 
+// A decision as the Stage and Booth show it: read in place, so nobody gets sent away mid-story.
+const decisionOf = (id) => {
+  const c = cues.find((x) => x.id === id);
+  return { id: c.id, number: c.number, call: c.call, why: c.why, quote: c.quote ?? null };
+};
+
 // Plain, serialisable data for the Stage (client component).
 function stageData() {
-  const cueNo = Object.fromEntries(cues.map((c) => [c.id, c.number]));
   const actsOut = acts.map(({ id, number, title, dates, line, light, status, intermission }) => ({
     id, number, title, dates, line, light, status,
     intermission: intermission?.map((st) => ({ ...st, value: statValue(st, id) })),
@@ -39,9 +45,17 @@ function stageData() {
   const byAct = Object.fromEntries(acts.map((a) => [a.id, scenesByAct(a.id).map((sc) => ({
     id: sc.id, title: sc.title, line: sc.line, media: sc.media, more: sc.more,
     when: fmt(sc.date, { day: "numeric", month: "short", year: "numeric" }),
-    cue: sc.cue, cueNumber: sc.cue ? cueNo[sc.cue] : undefined,
+    decision: sc.cue ? decisionOf(sc.cue) : null,
   }))]));
   return { actsOut, byAct };
+}
+
+// The Booth gets its exhibits with their decisions resolved, so the client never imports content.
+function boothData() {
+  return booth.map(({ id, label, title, body, tags, diagram, cues: ids }) => ({
+    id, label, title, body, tags, diagram,
+    decisions: ids.map(decisionOf),
+  }));
 }
 
 export default function Page() {
@@ -62,36 +76,33 @@ export default function Page() {
       />
 
       <ActsStage acts={acts.map(({ id, light }) => ({ id, light }))}>
-        <StageActs acts={actsOut} scenesByAct={byAct} />
+        <StageActs acts={actsOut} scenesByAct={byAct} decisionsTotal={cues.length} />
       </ActsStage>
 
-      <div className="mx-auto max-w-3xl px-4 pb-32">
-        <section id="booth" className="border-t border-[var(--gt-line)] py-24">
-          <RoomHead id="booth" />
-          {booth.map((b) => (
-            <div key={b.id} id={`booth-${b.id}`} className="mb-12">
-              <h3 className="text-2xl font-medium">{b.title}</h3>
-              <p className="mt-3 max-w-prose leading-relaxed text-[var(--gt-text)]/80">{b.body}</p>
-              <p className="gt-small mt-3 flex flex-wrap items-center gap-x-1">
-                In the Prompt Book:
-                {b.cues.map((id) => (
-                  <a key={id} href={`#cue-${id}`} className="inline-flex min-h-11 items-center px-2 text-[var(--gt-red-text)] hover:underline">Cue {cues.find((c) => c.id === id).number}</a>
-                ))}
-              </p>
-            </div>
-          ))}
-        </section>
+      <section id="booth" className="mx-auto max-w-6xl px-4 pb-24 pt-32">
+        <RoomHead id="booth" />
+        <Booth exhibits={boothData()} />
+      </section>
 
-        <section id="prompt-book" className="border-t border-[var(--gt-line)] py-24">
-          <RoomHead id="prompt-book" />
-          <ol>
+      <div className="mx-auto max-w-3xl px-4 pb-32">
+
+        <section id="decisions" className="border-t border-[var(--gt-line)] py-24">
+          <RoomHead id="decisions">
+            <p className="mt-4 max-w-prose leading-relaxed text-[var(--gt-text)]/80">
+              Every call I&apos;ve made on this project, in order, with the reason. {cues.length} so far.
+            </p>
+          </RoomHead>
+          <ol className="border-t border-[var(--gt-line)]">
             {cues.map((c) => (
-              <li key={c.id} id={`cue-${c.id}`} className="border-b border-[var(--gt-line)] py-6">
-                <p className="gt-kicker">Cue {c.number}, {fmt(c.date, { day: "numeric", month: "short" })}</p>
-                <h3 className="mt-2 text-xl font-medium"><span className="text-[var(--gt-red-text)]">GO:</span> {c.call}</h3>
-                <p className="mt-2 max-w-prose leading-relaxed text-[var(--gt-text)]/80">{c.why}</p>
-                {c.quote && <p className="mt-2 italic text-[var(--gt-muted)]">&ldquo;{c.quote}&rdquo;</p>}
-                {c.booth && <a href={`#booth-${c.booth}`} className="mt-2 inline-flex min-h-11 items-center text-sm text-[var(--gt-red-text)] hover:underline">See it in the Booth</a>}
+              <li key={c.id} id={`decision-${c.id}`} className="gt-decision">
+                <span className="gt-decision-n" aria-hidden="true">{c.number}</span>
+                <div>
+                  <p className="gt-kicker">{fmt(c.date)}</p>
+                  <h3 className="mt-2 text-xl font-medium leading-snug">{c.call}</h3>
+                  <p className="mt-2 max-w-prose leading-relaxed text-[var(--gt-text)]/80">{c.why}</p>
+                  {c.quote && <p className="mt-2 italic text-[var(--gt-muted)]">&ldquo;{c.quote}&rdquo;</p>}
+                  {c.booth && <a href={`#booth-${c.booth}`} className="mt-2 inline-flex min-h-11 items-center text-sm text-[var(--gt-red-text)] hover:underline">See how it&apos;s built</a>}
+                </div>
               </li>
             ))}
           </ol>
@@ -116,6 +127,7 @@ export default function Page() {
               <li key={p.id}>
                 <span className="gt-display block text-2xl">{p.name}</span>
                 <span className="gt-small">{p.role}</span>
+                {p.review && <q className="mt-2 block italic text-[var(--gt-text)]/80">{p.review}</q>}
               </li>
             ))}
           </ul>

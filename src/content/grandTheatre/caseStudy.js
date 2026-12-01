@@ -4,7 +4,7 @@
 import { cues, booth, show } from "./index.js";
 
 const cue = (id) => cues.find((c) => c.id === id);
-const point = (id) => ({ title: `Cue ${cue(id).number}: ${cue(id).call}`, body: cue(id).why });
+const point = (id) => ({ title: cue(id).call, body: cue(id).why });
 const exhibit = (id) => booth.find((b) => b.id === id);
 
 export const emissionsCaseStudy = {
