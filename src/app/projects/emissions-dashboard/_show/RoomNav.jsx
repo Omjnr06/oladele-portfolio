@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { m as motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 import { play, restoreSound, setSound, soundOn, subscribeSound } from "./sound";
 
 // Fixed room nav + top bar. Portalled to <body> because template.js wraps pages in a transformed
@@ -50,7 +50,25 @@ export default function RoomNav({ rooms, studyHref }) {
     nav.scrollTo({ left, behavior: reduced ? "auto" : "smooth" });
   }, [active, reduced]);
 
+  // Any in-page link (a decision's "See how it's built", a deep link inside the page) remembers
+  // where you were, and a Back button takes you there. Using the room nav or going back clears it.
+  const [back, setBack] = useState(null);
+  useEffect(() => {
+    const onClick = (e) => {
+      const a = e.target.closest?.('a[href^="#"]');
+      if (a && a.closest(".gt")) setBack(scrollY);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+  const goBack = () => {
+    scrollTo({ top: back, behavior: reduced ? "auto" : "smooth" });
+    setBack(null);
+    play("tick");
+  };
+
   const go = (id) => {
+    setBack(null);
     const el = document.getElementById(id);
     if (!el) return;
     const top = el.getBoundingClientRect().top + scrollY;
@@ -80,6 +98,23 @@ export default function RoomNav({ rooms, studyHref }) {
         </svg>
         <span className="sr-only">Sound</span>
       </button>
+      <AnimatePresence>
+        {back !== null && (
+          <motion.button
+            key="back"
+            type="button"
+            className="gt-back"
+            onClick={goBack}
+            style={{ x: "-50%" }}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0, transition: reduced ? { duration: 0 } : snappy }}
+            exit={{ opacity: 0, y: 6, transition: { duration: 0.12 } }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+            Back to where you were
+          </motion.button>
+        )}
+      </AnimatePresence>
       <nav className="gt-nav" aria-label="Rooms">
         {rooms.map((r, i) => (
           <button

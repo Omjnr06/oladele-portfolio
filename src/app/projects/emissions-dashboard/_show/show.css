@@ -611,3 +611,371 @@
 @media (prefers-reduced-motion: reduce) {
   .gt-odo-reel { transition: none; }
 }
+
+/* ---------- The Booth (Pass 3) ---------- */
+/* The window: the house seen from the booth, house lights down, glass in front. */
+.gt-booth-window {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  margin: 0;
+  background: #050303;
+  border: 12px solid #120d0b;
+  border-bottom: 0;
+}
+.gt-booth-window img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 62% 64%; /* the stage, so the pull-back is centred on it */
+  will-change: transform;
+}
+.gt-booth-house {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(13 10 9 / 0.6), rgb(13 10 9 / 0.2) 45%, rgb(13 10 9 / 0.55));
+}
+.gt-booth-glass {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, transparent 28%, rgb(255 240 225 / 0.07) 36%, transparent 44%),
+    linear-gradient(115deg, transparent 60%, rgb(255 240 225 / 0.05) 65%, transparent 71%);
+}
+.gt-booth-sill {
+  position: absolute;
+  inset: auto 0 0;
+  height: 16%;
+  background: linear-gradient(transparent, #120d0b);
+}
+@media (max-width: 640px) {
+  .gt-booth-window { aspect-ratio: 4 / 3; border-width: 8px; }
+}
+
+/* The console under the window: faders, then the open exhibit. */
+.gt-console {
+  position: relative;
+  padding: 24px 16px 32px;
+  background: var(--gt-surface);
+  border: 1px solid var(--gt-line);
+}
+@media (min-width: 768px) { .gt-console { padding: 32px 32px 48px; } }
+.gt-anchor { position: absolute; top: -96px; } /* lands below the fixed top bar */
+.gt-board-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--gt-line);
+}
+.gt-board { display: flex; gap: 8px; }
+.gt-fader {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 80px;
+  padding: 8px 0 4px;
+  border-radius: 4px;
+  color: var(--gt-muted);
+  transition: color 160ms ease-out, transform 120ms var(--gt-ease);
+}
+.gt-fader:hover { color: var(--gt-text); }
+.gt-fader:active { transform: scale(0.97); }
+.gt-fader-ch { font-family: var(--font-geist-mono), monospace; font-size: 11px; }
+.gt-fader-track {
+  position: relative;
+  width: 4px;
+  height: 88px;
+  border-radius: 999px;
+  background: #050303;
+  box-shadow: 0 0 0 1px var(--gt-line);
+}
+.gt-fader-knob {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 32px;
+  height: 16px;
+  margin-left: -16px;
+  border-radius: 4px;
+  background: linear-gradient(#4a403b, #2a2321);
+  border: 1px solid #5a4e48;
+  transition: transform 260ms var(--gt-ease);
+}
+.gt-fader-knob::after {
+  content: "";
+  position: absolute;
+  inset: 7px 4px auto;
+  height: 1px;
+  background: var(--gt-muted);
+}
+.gt-fader-label {
+  font-family: var(--font-oswald), sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gt-fader[aria-selected="true"] { color: var(--gt-text); }
+.gt-fader[aria-selected="true"] .gt-fader-ch { color: var(--gt-red-text); }
+.gt-fader[aria-selected="true"] .gt-fader-knob { transform: translateY(-72px); }
+.gt-fader[aria-selected="true"] .gt-fader-knob::after { background: var(--gt-red); }
+.gt-board-hint { margin: 0; }
+@media (max-width: 640px) {
+  .gt-board { width: 100%; gap: 4px; }
+  .gt-fader { flex: 1; width: auto; min-width: 0; }
+  .gt-fader-label { font-size: 12px; }
+}
+
+.gt-exhibit { padding-top: 32px; }
+.gt-diagram { margin-top: 32px; }
+
+/* Diagram parts. Square boxes (Grand brand), real text. */
+.gt-dg-box {
+  flex: 1;
+  padding: 16px;
+  background: var(--gt-bg);
+  border: 1px solid var(--gt-line);
+}
+.gt-dg-step { font-family: var(--font-geist-mono), monospace; font-size: 11px; color: var(--gt-muted); }
+.gt-dg-name {
+  font-family: var(--font-oswald), sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gt-dg-step + .gt-dg-name { margin-top: 4px; }
+.gt-dg-tech { margin-top: 4px; font-size: 14px; }
+.gt-dg-note { margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--gt-muted); }
+.gt-dg-items { margin-top: 8px; padding-left: 16px; list-style: disc; font-size: 14px; line-height: 1.5; color: var(--gt-muted); }
+.gt-dg-items li + li { margin-top: 4px; }
+.gt-dg-items li::marker { color: #4a403b; }
+.gt-ladder { margin-top: 8px; padding-left: 24px; list-style: decimal; font-size: 14px; line-height: 1.5; }
+.gt-ladder li { padding: 4px 0; color: var(--gt-text); }
+.gt-ladder li + li { border-top: 1px solid var(--gt-line); }
+.gt-ladder li::marker { font-family: var(--font-geist-mono), monospace; font-size: 11px; color: var(--gt-muted); }
+.gt-ladder .gt-ladder-last { color: var(--gt-red-text); }
+
+/* Flow: stacked on phones and tablets, a row with arrows from 1024px. */
+.gt-flow { display: grid; }
+.gt-flow-stage { display: flex; flex-direction: column; }
+.gt-flow-arrow {
+  position: relative;
+  align-self: flex-start;
+  width: 1px;
+  height: 24px;
+  margin-left: 24px;
+  background: var(--gt-muted);
+  transform-origin: top;
+}
+.gt-flow-arrow::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  bottom: -1px;
+  border: 4px solid transparent;
+  border-top: 5px solid var(--gt-muted);
+  border-bottom: 0;
+}
+@media (min-width: 1024px) {
+  .gt-flow { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .gt-flow-stage { flex-direction: row; }
+  .gt-flow-arrow { align-self: center; width: 24px; height: 1px; margin: 0; flex: none; transform-origin: left; }
+  .gt-flow-arrow::after { left: auto; right: -1px; bottom: -4px; border: 4px solid transparent; border-left: 5px solid var(--gt-muted); border-right: 0; }
+}
+
+/* Stack: three layers inside the Docker boundary, sign-in beside them. */
+.gt-stack { padding: 16px; border: 1px dashed #4a403b; }
+.gt-stack-wrap-label { margin-bottom: 16px; font-size: 14px; color: var(--gt-muted); }
+.gt-stack-side { margin-top: 24px; padding: 16px; background: var(--gt-bg); border: 1px solid var(--gt-line); }
+@media (min-width: 1024px) { .gt-stack { padding: 24px; } .gt-stack-side { max-width: calc(66% - 16px); } }
+
+/* Confidence tags: desaturated, always with their word. */
+.gt-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.gt-tag-confirmed { color: #8fbf9a; }
+.gt-tag-inferred { color: #d9b36c; }
+.gt-tag-default { color: #a39890; }
+.gt-conf { display: grid; gap: 32px; }
+@media (min-width: 1024px) { .gt-conf { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); align-items: start; } }
+.gt-conf-legend > div {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gt-line);
+}
+.gt-conf-legend dd { font-size: 14px; line-height: 1.5; color: var(--gt-muted); }
+.gt-conf-example { margin: 0; padding: 16px; background: var(--gt-bg); border: 1px solid var(--gt-line); }
+@media (min-width: 768px) { .gt-conf-example { padding: 24px; } }
+.gt-conf-table { width: 100%; margin-top: 16px; border-collapse: collapse; font-size: 14px; }
+.gt-conf-table th, .gt-conf-table td { padding: 8px 12px 8px 0; text-align: left; vertical-align: baseline; border-bottom: 1px solid var(--gt-line); }
+.gt-conf-table thead th { font-weight: 400; color: var(--gt-muted); }
+.gt-conf-table tbody th { font-weight: 500; }
+.gt-conf-from { color: var(--gt-muted); }
+@media (max-width: 520px) {
+  .gt-conf-table th:last-child, .gt-conf-table td:last-child { display: none; }
+}
+.gt-conf-bar { display: flex; gap: 2px; height: 8px; margin-top: 16px; }
+.gt-conf-bar span { flex: 1; }
+.gt-tag-fill-confirmed { background: #8fbf9a; }
+.gt-tag-fill-inferred { background: #d9b36c; }
+.gt-tag-fill-default { background: #6b625c; }
+
+/* Schema: one version at a time, tables grouped the way the real diagram colours them. */
+.gt-seg { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--gt-line); border-radius: 4px; }
+.gt-seg button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--gt-muted);
+  transition: background-color 160ms ease-out, color 160ms ease-out, transform 120ms var(--gt-ease);
+}
+.gt-seg button:hover { color: var(--gt-text); }
+.gt-seg button:active { transform: scale(0.97); }
+.gt-seg button[aria-pressed="true"] { background: var(--gt-line); color: var(--gt-text); }
+@media (max-width: 640px) { .gt-seg button { min-height: 44px; } }
+.gt-schema-groups { display: grid; gap: 24px; margin-top: 24px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.gt-schema-group-name { margin-bottom: 8px; font-size: 14px; font-weight: 500; }
+.gt-schema-group ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.gt-chip {
+  padding: 4px 8px;
+  border: 1px solid var(--gt-line);
+  border-radius: 4px;
+  background: var(--gt-bg);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+}
+.gt-chip-new { border-color: var(--gt-red); color: var(--gt-red-text); }
+.gt-chip-gone { color: var(--gt-muted); text-decoration: line-through; }
+.gt-chip-later { border-style: dashed; color: var(--gt-muted); }
+.gt-schema-changes { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--gt-line); }
+
+/* Pushing a fader up draws its diagram: boxes settle in, arrows draw, in under 400 ms.
+   Panels go from display:none to shown, which restarts these. */
+@keyframes gt-settle { from { opacity: 0; transform: translateY(8px); } }
+@keyframes gt-draw-y { from { transform: scaleY(0); } }
+@keyframes gt-draw-x { from { transform: scaleX(0); } }
+.gt-exhibit .gt-dg-box,
+.gt-exhibit .gt-stack-side,
+.gt-exhibit .gt-conf-legend > div,
+.gt-exhibit .gt-conf-example,
+.gt-exhibit .gt-schema-group {
+  animation: gt-settle 320ms var(--gt-ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.gt-exhibit .gt-flow-arrow { animation: gt-draw-y 200ms ease-out both; animation-delay: calc(var(--i, 0) * 60ms - 40ms); }
+@media (min-width: 1024px) {
+  .gt-exhibit .gt-flow-arrow { animation-name: gt-draw-x; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gt-exhibit .gt-dg-box,
+  .gt-exhibit .gt-stack-side,
+  .gt-exhibit .gt-conf-legend > div,
+  .gt-exhibit .gt-conf-example,
+  .gt-exhibit .gt-schema-group,
+  .gt-exhibit .gt-flow-arrow { animation: none; }
+  .gt-fader-knob { transition: none; }
+  .gt-booth-window img { will-change: auto; }
+}
+
+/* Faders can be dragged: the rail is the grab area, and only it stops the page scrolling. */
+.gt-fader-rail {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 8px 0;
+  cursor: grab;
+  touch-action: none;
+}
+.gt-fader-rail:active { cursor: grabbing; }
+.gt-fader-knob-drag { transition: none; }
+
+/* The decisions behind a Tech exhibit: read in place, nothing navigates away. */
+.gt-why { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--gt-line); }
+.gt-why ul { margin-top: 8px; }
+.gt-why li + li { border-top: 1px solid var(--gt-line); }
+.gt-why summary {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 32px 12px 0;
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+  font-weight: 500;
+  transition: color 160ms ease-out;
+}
+.gt-why summary::-webkit-details-marker { display: none; }
+.gt-why summary::after {
+  content: "+";
+  position: absolute;
+  right: 4px;
+  top: 10px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--gt-muted);
+}
+.gt-why details[open] summary::after { content: "\2212"; }
+.gt-why summary:hover { color: var(--gt-red-text); }
+.gt-why summary:focus-visible { outline: 2px solid var(--gt-red); outline-offset: 3px; }
+.gt-why-n { flex: none; width: 24px; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--gt-muted); }
+.gt-why details p { max-width: 65ch; padding: 0 0 16px 36px; font-size: 14px; line-height: 1.6; color: rgb(243 238 234 / 0.8); }
+.gt-why .gt-why-quote { margin-top: -8px; font-style: italic; color: var(--gt-muted); }
+
+/* The Decisions room: a plain numbered list. */
+.gt-decision {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 16px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--gt-line);
+  scroll-margin-top: 96px;
+}
+.gt-decision-n {
+  font-family: var(--font-oswald), sans-serif;
+  font-size: 32px;
+  line-height: 1;
+  color: var(--gt-muted);
+}
+.gt-decision:target .gt-decision-n { color: var(--gt-red-text); }
+@media (max-width: 640px) {
+  .gt-decision { grid-template-columns: 32px minmax(0, 1fr); gap: 12px; }
+  .gt-decision-n { font-size: 24px; }
+}
+
+/* After an in-page jump, one way back to where you were. */
+.gt-back {
+  position: fixed;
+  z-index: 61;
+  left: 50%;
+  bottom: 88px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--gt-line);
+  border-radius: 999px;
+  background: var(--gt-surface);
+  color: var(--gt-text);
+  font-size: 14px;
+  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.7);
+  transition: border-color 160ms ease-out;
+}
+.gt-back:hover { border-color: var(--gt-muted); }
+.gt-back:active { scale: 0.97; }

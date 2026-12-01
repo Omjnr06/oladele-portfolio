@@ -144,7 +144,7 @@ see it in `npm run dev` and on Vercel preview deploys.
 | `show.js` | Title, pitch, **Now playing** (`nowPlaying.act` + `label`), opening night, social links, photo credits, `published` |
 | `acts.js` | The 4 acts. Move `status: "now"` along as the project moves |
 | `scenes.js` | The timeline. **Most updates are one new scene** |
-| `cues.js` | Prompt Book decisions, numbered in order |
+| `cues.js` | Decisions, numbered in order (the Decisions room) |
 | `booth.js` | Booth exhibits (how it's built) |
 | `cast.js` | Credits. Add a dev's one-word `review` when they send it |
 | `caseStudy.js` | The formal case study (normal blocks, see above) |
@@ -164,11 +164,11 @@ see it in `npm run dev` and on Vercel preview deploys.
      title: "Pizza after sprint 2",
      line: "One sentence for the timeline.",
      media: [ /* pasted from step 1, fill in the TODOs */ ],
-     more: { body: "Optional: how it really went." },   // leave out for quick moments
+     more: { body: "Optional: the scene's Notes." },   // leave out for quick moments
    }
    ```
    `type` decides which room it also appears in: `moment`, `food`, `timelapse`, `team` → Green
-   Room; `build` (needs `booth`) → Booth; `decision` (needs `cue`) → Prompt Book; `client`,
+   Room; `build` (needs `booth`) → Booth; `decision` (needs `cue`) → Decisions; `client`,
    `milestone` → Stage only.
 4. A new decision? Add it to `cues.js` where it belongs in time. Numbers are automatic (the
    position in the list), and so is the "decisions made" count on the intermission cards:
@@ -182,8 +182,8 @@ see it in `npm run dev` and on Vercel preview deploys.
 5. Finished an act? In `acts.js`, set its `status` to `"done"`, the next act's to `"now"`, and
    give it an `intermission` list of up to 4 real numbers:
    `{ value: 12, label: "sprints shipped", note: "optional small print" }`. `value` can be a
-   number (it rolls up like a counter), `"decisions"` (counted from the Prompt Book), or short
-   text like `"6–7"`.
+   number (it rolls up like a counter), `"decisions"` (counted from the Decisions list), or short
+   text like `"7–8"`.
 6. Screenshots and wireframes: add `fit: "contain"` to the image so it isn't cropped.
 7. `npm run check-content`. It catches broken links between files, missing alt text, future dates,
    and **blocks client staff names and internal links** (list in `scripts/check-content.mjs`).

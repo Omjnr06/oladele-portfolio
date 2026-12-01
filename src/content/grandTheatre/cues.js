@@ -1,5 +1,5 @@
-// The Prompt Book: every call Junior made, in order. To add one, copy an entry to where it
-// belongs in time. Cue numbers come from the order of this list, and the "decisions made" count
+// Decisions: every call Junior made, in order (shown in the Decisions room). To add one, copy an
+// entry to where it belongs in time. Numbers come from the order of this list, and the "decisions made" count
 // on the intermission cards is the length of it, so nothing here needs renumbering.
 // area: tech | product | client | team | money | handoff. Only tech cues may have `booth`.
 // `scene` / `booth` are optional ids in scenes.js / booth.js.
@@ -56,7 +56,7 @@ export const cues = [
     why: "Subject keywords are ambiguous: \"costumes for Alice in Wonderland\" names a category and a show. Aliases like costumes@ give the category, and the subject is matched against the project list." },
   { id: "one-big-table", date: "2026-11-16", act: "foundations", area: "tech",
     call: "One entries table, with rules that only bite on confirmed entries.",
-    why: "The devs had tried a table per category and found it too complex. I kept their call and made it safe with database checks that run once an entry is confirmed, so drafts from email can stay incomplete.",
+    why: "The devs' draft had a table per category. I merged it into one table because it's easier to use, scales better and is simpler to hand off, and made it safe with database checks that run once an entry is confirmed, so drafts from email can stay incomplete.",
     quote: "Definitely one table build.", scene: "schema-review", booth: "schema" },
   { id: "no-legs-table", date: "2026-11-16", act: "foundations", area: "tech",
     call: "Round trips are a flag. No shipping-legs table.",

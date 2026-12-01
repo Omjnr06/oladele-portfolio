@@ -3,13 +3,13 @@
 // type decides the room it also shows up in:
 //   moment | food | timelapse | team -> Green Room
 //   build    -> Booth (set `booth` to an id in booth.js)
-//   decision -> Prompt Book (set `cue` to an id in cues.js)
+//   decision -> Decisions (set `cue` to an id in cues.js)
 //   client | milestone -> Stage only
 // Every scene appears on the Stage under its act.
 //
 // media items: { kind: "image", src, alt, fit? }   fit: "contain" for screenshots/wireframes (no crop)
 //              { kind: "video", poster, loop, full?, caption }   full = Supabase link, plays on press only
-// `more` is the "how it really went" view. Leave it out for quick moments.
+// `more` is the scene's Notes. Leave it out for quick moments.
 // Media is added once Junior picks it; scenes without media render text only.
 
 export const scenes = [
@@ -29,7 +29,7 @@ export const scenes = [
       { kind: "image", src: "/assets/theatre/img-7655-1920.webp", alt: "Adeline, the co-PM, at a wall of whiteboards covered in the first plan for the system" },
     ],
     more: {
-      body: "After the first client call, a friend and I mapped the whole system on a whiteboard: who logs what, how an item becomes a number, what the client sees. I turned it into draw.io diagrams I could present and edit myself, instead of a built interactive roadmap nobody on the team could maintain.",
+      body: "After the first client call, my co-PM and I mapped the whole system on a whiteboard: who logs what, how an item becomes a number, what the client sees. We turned it into draw.io diagrams that we could edit and present to the client.",
     },
   },
   {
@@ -38,15 +38,15 @@ export const scenes = [
     line: "A 20-slide kickoff deck in the Grand's brand and a plan for six devs at five hours a week.",
     cue: "research-without-ai",
     more: {
-      body: "Three devs took wireframes, three took research (scrapers, carbon APIs, the building's automation system), and everyone started on React, SQL and FastAPI with a tiny version of our app as homework. The first deck came out in generic colours and I rejected it. The second one used the theatre's red and black.",
+      body: "Three devs took wireframes, three took research (scrapers, carbon APIs, the building's automation system), and everyone started on React, SQL and FastAPI with a tiny version of our app as homework. The first deck came out in generic colours and I rejected it and gave feedback on using the theatre's own branding. The second one used the theatre's red and black.",
     },
   },
   {
     id: "backend-talk", date: "2026-11-05", act: "foundations", type: "team",
-    title: "Teaching the backend in 18 minutes",
-    line: "FastAPI, schemas, ORMs and row-level security, cut down from a 90-minute outline.",
+    title: "Teaching the backend concepts to the developers",
+    line: "FastAPI, schemas, ORMs, row-level security, Pydantic and how services talk to each other.",
     more: {
-      body: "The first outline ran 90 minutes. Nobody learns anything in 90 minutes of slides at a club meeting, so I cut it to the parts the team needed that week. My one-line version of Pydantic: a form template with a bouncer at the door.",
+      body: "The hard part was giving them the necessary info without overloading them. I used a restaurant analogy to show my developers how the frontend, backend, database and APIs work together to make one piece of software.",
     },
   },
   {
@@ -64,13 +64,13 @@ export const scenes = [
     line: "Carbon calculator APIs turned out to be black boxes, so we own the math.",
     cue: "apis-for-facts", booth: "intake-pipeline",
     more: {
-      body: "The devs' research compared SQUAKE, Carbon Interface and Green Calculus. None confirmed Canadian factors and none show their work. I asked the team to talk through the problem before jumping to tools, and we flipped what the APIs are for: they answer factual questions (how far, which airport), and our own engine turns those facts into CO2e.",
+      body: "The devs' research compared SQUAKE, Carbon Interface and Green Calculus. None confirmed Canadian factors, the useful tiers were expensive, and none show their work. I asked the team to talk through the problem before jumping to tools, and my co-PM and I flipped what we want to use the APIs for: they answer factual questions (how far, which airport), and our own engine turns those facts into CO2e.",
     },
   },
   {
     id: "schema-review", date: "2026-11-16", act: "foundations", type: "build",
     title: "Schema v1 to v2",
-    line: "Reviewed the devs' draft schema and kept their one-big-table idea.",
+    line: "Reviewed the devs' draft schema and changed their multiple tables idea into one big table for ease of use, scalability and an easier handoff.",
     booth: "schema", cue: "one-big-table",
   },
   {
@@ -85,7 +85,7 @@ export const scenes = [
     line: "Three backend tickets sized to three skill levels, and one frontend task split between three devs.",
     cue: "tickets-by-skill",
     more: {
-      body: "Each ticket has context, a contract to code against before the backend exists, exact file paths, acceptance criteria, tests, a five-hour time box and three AI rules: never paste secrets, don't let AI invent the API shape, and understand what you ship. I took out the ready-made AI prompts so the devs write the code themselves.",
+      body: "Each ticket has context, a contract to code against before the backend exists, exact file paths, acceptance criteria, tests, a five-hour time box and rules for developing with AI: never paste secrets, don't let AI invent the API shape, and understand what you ship.",
     },
   },
   {

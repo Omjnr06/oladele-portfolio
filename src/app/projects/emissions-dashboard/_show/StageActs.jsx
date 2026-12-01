@@ -7,7 +7,7 @@ import { play } from "./sound";
 
 // The Stage after the curtain. For each act: a title that fills with stage light as you scroll,
 // then a pinned stage where scenes fly in on cables one at a time, then (for finished acts) an
-// intermission card whose numbers roll up once. One sheet shows "how it really went".
+// intermission card whose numbers roll up once. One sheet shows a scene's Notes and the decision behind it.
 
 const noop = () => () => {};
 const snappy = { type: "spring", stiffness: 520, damping: 40, mass: 0.8 };
@@ -95,18 +95,13 @@ function SceneBody({ scene, active, onOpen }) {
         <p className="gt-kicker">{scene.when}</p>
         <h3 className="mt-3 text-[clamp(1.5rem,2.6vw,2rem)] font-medium leading-tight">{scene.title}</h3>
         <p className="mt-3 leading-relaxed text-[var(--gt-text)]/80">{scene.line}</p>
-        <div className="mt-4 flex flex-wrap items-center gap-x-4">
-          {scene.more && (
+        {(scene.more || scene.decision) && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-4">
             <button type="button" className="gt-more" onClick={(e) => onOpen(scene, e.currentTarget)}>
-              How it really went
+              {scene.more ? "Notes" : "The decision"}
             </button>
-          )}
-          {scene.cueNumber && (
-            <a href={`#cue-${scene.cue}`} className="inline-flex min-h-11 items-center text-sm text-[var(--gt-red-text)] hover:underline">
-              Cue {scene.cueNumber} in the Prompt Book
-            </a>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -248,8 +243,9 @@ function Intermission({ act }) {
   );
 }
 
-// ---------- "How it really went": one sheet for the whole Stage (side on desktop, bottom on phones).
-function SceneSheet({ scene, onClose }) {
+// ---------- Notes: one sheet for the whole Stage (side on desktop, bottom on phones). It holds the
+// scene's notes and, read in place, the decision behind it. Nothing here sends you elsewhere.
+function SceneSheet({ scene, onClose, total }) {
   const mounted = useSyncExternalStore(noop, () => true, () => false);
   const panel = useRef(null);
   useEffect(() => {
@@ -280,21 +276,24 @@ function SceneSheet({ scene, onClose }) {
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="gt-kicker">How it really went, {scene.when}</p>
+                  <p className="gt-kicker">{scene.more ? "Notes" : "The decision"}, {scene.when}</p>
                   <h2 id="gt-sheet-title" className="mt-3 text-2xl font-medium leading-tight">{scene.title}</h2>
                 </div>
                 <button type="button" className="gt-close" onClick={onClose} aria-label="Close">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
                 </button>
               </div>
-              <p className="mt-6 leading-relaxed text-[var(--gt-text)]/85">{scene.more.body}</p>
-              {scene.more.quotes?.map((q, i) => (
+              {scene.more && <p className="mt-6 leading-relaxed text-[var(--gt-text)]/85">{scene.more.body}</p>}
+              {scene.more?.quotes?.map((q, i) => (
                 <blockquote key={i} className="mt-6 border-l border-[var(--gt-line)] pl-4 italic text-[var(--gt-muted)]">&ldquo;{q.text}&rdquo; <span className="not-italic">({q.who})</span></blockquote>
               ))}
-              {scene.cueNumber && (
-                <a href={`#cue-${scene.cue}`} onClick={onClose} className="mt-6 inline-flex min-h-11 items-center text-sm text-[var(--gt-red-text)] hover:underline">
-                  Read cue {scene.cueNumber} in the Prompt Book
-                </a>
+              {scene.decision && (
+                <div className={scene.more ? "mt-8 border-t border-[var(--gt-line)] pt-6" : "mt-6"}>
+                  <p className="gt-small">Decision {scene.decision.number} of {total}</p>
+                  <h3 className="mt-2 text-lg font-medium leading-snug">{scene.decision.call}</h3>
+                  <p className="mt-2 leading-relaxed text-[var(--gt-text)]/80">{scene.decision.why}</p>
+                  {scene.decision.quote && <p className="mt-2 italic text-[var(--gt-muted)]">&ldquo;{scene.decision.quote}&rdquo;</p>}
+                </div>
               )}
             </motion.aside>
           </>
@@ -305,7 +304,7 @@ function SceneSheet({ scene, onClose }) {
   );
 }
 
-export default function StageActs({ acts, scenesByAct }) {
+export default function StageActs({ acts, scenesByAct, decisionsTotal }) {
   const [open, setOpen] = useState(null);
   const opener = useRef(null);
   const onOpen = (scene, el) => {
@@ -327,7 +326,7 @@ export default function StageActs({ acts, scenesByAct }) {
           {act.status === "done" && act.intermission && <Intermission act={act} />}
         </div>
       ))}
-      <SceneSheet scene={open} onClose={onClose} />
+      <SceneSheet scene={open} onClose={onClose} total={decisionsTotal} />
     </>
   );
 }
