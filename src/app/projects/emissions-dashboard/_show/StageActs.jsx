@@ -5,33 +5,50 @@ import { AnimatePresence, m as motion, useMotionValueEvent, useScroll, useSpring
 import { useReducedPref } from "./motionPref";
 import { play } from "./sound";
 
-// The Stage after the curtain. For each act: a title that fills with stage light as you scroll,
-// then a pinned stage where scenes fly in on cables one at a time, then (for finished acts) an
-// intermission card whose numbers roll up once. One sheet shows a scene's Notes and the decision behind it.
+// The Stage after the curtain. Each act is one pinned screen: its title (filling with stage light)
+// and setlist beside a stage where the lights change from scene to scene, then (for finished acts)
+// an intermission card whose numbers roll up once. One sheet shows a scene's Notes and the decision behind it.
 
 const noop = () => () => {};
 const snappy = { type: "spring", stiffness: 520, damping: 40, mass: 0.8 };
 const srcSet = (src) => (src.endsWith("-1920.webp") ? [640, 1280, 1920].map((w) => `${src.replace("-1920.webp", `-${w}.webp`)} ${w}w`).join(", ") : undefined);
 
-// ---------- Act title: a dim copy, with a lit copy revealed left to right by scroll.
+const statusOf = (act) => (act.status === "now" ? "Now playing" : act.status === "next" ? "Coming up" : "Played");
+
+// An act's title fills with stage light once, as the act comes on (a CSS sweep, however you arrive).
+function useLit(ref) {
+  const [lit, setLit] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      setLit(true);
+      io.disconnect();
+    }, { rootMargin: "0px 0px -35% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref]);
+  return lit;
+}
+
+// ---------- Act title (acts with no scenes yet, and reduced motion): a dim copy under a lit copy.
 function ActTitle({ act }) {
   const ref = useRef(null);
   const reduced = useReducedPref();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.35"] });
-  const clipPath = useTransform(scrollYProgress, [0, 1], ["inset(0 100% 0 0)", "inset(0 0% 0 0)"]);
-  const status = act.status === "now" ? "Now playing" : act.status === "next" ? "Coming up" : "Played";
+  const lit = useLit(ref);
   return (
     <header ref={ref} className="mx-auto w-full max-w-5xl px-4 pb-16 pt-[18svh]">
-      <p className={`gt-kicker ${act.status === "now" ? "gt-status-now" : ""}`}>{status}, {act.dates}</p>
+      <p className={`gt-kicker ${act.status === "now" ? "gt-status-now" : ""}`}>{statusOf(act)}, {act.dates}</p>
       <h2 className="gt-display relative mt-4 text-[clamp(3rem,10vw,7rem)] font-semibold">
         <span className="gt-act-dim">
           <span className="block text-[0.45em] tracking-[0.06em]">Act {act.number}</span>
           {act.title}
         </span>
-        <motion.span className="gt-act-lit" style={reduced ? undefined : { clipPath }} aria-hidden>
+        <span className="gt-act-lit" data-lit={lit || reduced ? "" : undefined} aria-hidden>
           <span className="block text-[0.45em] tracking-[0.06em]">Act {act.number}</span>
           {act.title}
-        </motion.span>
+        </span>
       </h2>
       <p className="mt-6 max-w-xl text-lg text-[var(--gt-text)]/80">{act.line}</p>
     </header>
@@ -107,45 +124,111 @@ function SceneBody({ scene, active, onOpen }) {
   );
 }
 
-// ---------- A scene flown in on cables. Each scene owns a slot of the act's progress: it drops
-// in from the flies, holds, then lifts a little and fades while the next piece is already
-// dropping, so the stage is never empty and the two pieces never cross mid-air.
-function keyframes(i, n) {
-  const up = "-118svh";
+// ---------- A lighting change between scenes. Every scene owns a slot of the act's progress and a
+// fixed place on the stage (centre, left, right). The lights go down on one scene, the followspot
+// slides across, narrowing as it travels, and opens on the next. Only opacity and transform move.
+const PLACES = [0, -1, 1]; // stage position per scene, as a multiple of --gt-stage-shift (0 on phones)
+const placeOf = (i) => PLACES[i % PLACES.length];
+
+function sceneKeys(i, n) {
   const step = 1 / n, a = i * step, d = (i + 1) * step;
-  const inStart = Math.max(0.0001, a - 0.14 * step), inEnd = a + 0.1 * step;
-  const outStart = d - 0.18 * step, outEnd = Math.min(0.9999, d - 0.02 * step);
   const first = i === 0, last = i === n - 1;
-  const hold = { y: "0svh", o: 1 }, gone = { y: "-14svh", o: 0 }, high = { y: up, o: 1 };
-  let at, f;
-  if (first && last) { at = [0, 1]; f = [hold, hold]; }
-  else if (first) { at = [0, outStart, outEnd, 1]; f = [hold, hold, gone, gone]; }
-  else if (last) { at = [0, inStart, inEnd, 1]; f = [high, high, hold, hold]; }
-  else { at = [0, inStart, inEnd, outStart, outEnd, 1]; f = [high, high, hold, hold, gone, gone]; }
-  const r = f.map((k) => (k === high ? -1.5 : 0));
-  return { at, y: f.map((k) => k.y), o: f.map((k) => k.o), r, lo: first ? -1 : inStart, hi: last ? 2 : outEnd };
+  const at = [0], o = [first ? 1 : 0], y = [first ? 0 : 10];
+  if (!first) { at.push(a + 0.04 * step, a + 0.16 * step); o.push(0, 1); y.push(10, 0); }
+  if (!last) { at.push(d - 0.16 * step, d - 0.04 * step); o.push(1, 0); y.push(0, 0); }
+  at.push(1); o.push(last ? 1 : 0); y.push(0);
+  return { at, o, y, lo: first ? -1 : a + 0.04 * step, hi: last ? 2 : d - 0.04 * step };
 }
 
-function FlownScene({ scene, i, n, progress, active, onOpen }) {
-  const k = keyframes(i, n);
-  const y = useTransform(progress, k.at, k.y);
+function StageScene({ scene, i, n, progress, active, upNext, onOpen }) {
+  const k = sceneKeys(i, n);
+  // Decode the next scene's photos while the current one holds, so the lights come up on a picture
+  // that's already drawn instead of stalling a frame to decode it.
+  const el = useRef(null);
+  useEffect(() => {
+    if (!upNext) return;
+    el.current?.querySelectorAll("img").forEach((img) => img.decode?.().catch(() => {}));
+  }, [upNext]);
   const opacity = useTransform(progress, k.at, k.o);
-  const rotate = useTransform(progress, k.at, k.r);
+  const y = useTransform(progress, k.at, k.y);
   const visibility = useTransform(progress, (v) => (v < k.lo || v > k.hi ? "hidden" : "visible"));
   return (
-    <div className="gt-flown-wrap">
-      <motion.article className="gt-flown" style={{ y, rotate, opacity, visibility }} inert={!active}>
-        <span className="gt-cable gt-cable-l" aria-hidden />
-        <span className="gt-cable gt-cable-r" aria-hidden />
+    <div className="gt-scene-wrap" style={{ "--place": placeOf(i) }}>
+      <motion.article ref={el} className="gt-scene" style={{ y, opacity, visibility }} inert={!active}>
         <SceneBody scene={scene} active={active} onOpen={onOpen} />
       </motion.article>
     </div>
   );
 }
 
+// The followspot that works the scenes: a beam from above and a pool of light on the stage.
+function StageSpot({ progress, n }) {
+  const step = 1 / n;
+  const at = [0], place = [placeOf(0)], o = [1], width = [1];
+  for (let i = 0; i < n - 1; i++) {
+    const d = (i + 1) * step, from = placeOf(i), to = placeOf(i + 1);
+    at.push(d - 0.12 * step, d, d + 0.12 * step);
+    place.push(from, (from + to) / 2, to);
+    o.push(1, 0.45, 1);
+    width.push(1, 0.55, 1);
+  }
+  at.push(1); place.push(placeOf(n - 1)); o.push(1); width.push(1);
+  const placeMv = useTransform(progress, at, place);
+  const opacity = useTransform(progress, at, o);
+  const scaleX = useTransform(progress, at, width);
+  return (
+    <motion.div className="gt-stagespot" style={{ "--place": placeMv, opacity }} aria-hidden>
+      <motion.div className="gt-stagespot-rig" style={{ scaleX }}>
+        <span className="gt-stagespot-beam" />
+        <span className="gt-stagespot-pool" />
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ---------- One screen per act: the act's title and setlist on the left, the stage on the right.
+// The screen pins while you scroll through its scenes (about half a screen each); any title in the
+// setlist jumps straight to its scene.
+
+function RunHead({ act, scenes, active, run, onJump }) {
+  const reduced = useReducedPref();
+  const lit = useLit(run);
+  // Phones: the setlist is a row of chips; keep the current one in view.
+  const list = useRef(null);
+  useEffect(() => {
+    const ol = list.current, li = ol?.children[active];
+    if (li && ol.scrollWidth > ol.clientWidth) ol.scrollTo({ left: li.offsetLeft - 16, behavior: reduced ? "auto" : "smooth" });
+  }, [active, reduced]);
+  return (
+    <header className="gt-run-head">
+      <p className={`gt-kicker ${act.status === "now" ? "gt-status-now" : ""}`}>{statusOf(act)}, {act.dates}</p>
+      <h2 className="gt-display gt-run-title relative font-semibold">
+        <span className="gt-act-dim">
+          <span className="gt-run-num">Act {act.number}</span>
+          {act.title}
+        </span>
+        <span className="gt-act-lit" data-lit={lit || reduced ? "" : undefined} aria-hidden>
+          <span className="gt-run-num">Act {act.number}</span>
+          {act.title}
+        </span>
+      </h2>
+      <p className="gt-run-line">{act.line}</p>
+      <ol ref={list} className="gt-setlist" aria-label={`Scenes in Act ${act.number}`}>
+        {scenes.map((s, i) => (
+          <li key={s.id}>
+            <button type="button" className="gt-setlist-item" aria-current={i === active ? "step" : undefined} onClick={() => onJump(i)}>
+              <span className="gt-setlist-n" aria-hidden>{String(i + 1).padStart(2, "0")}</span>
+              <span className="gt-setlist-title">{s.title}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </header>
+  );
+}
+
 function SceneRun({ act, scenes, onOpen }) {
   const ref = useRef(null);
-  const reduced = useReducedPref();
   const n = scenes.length;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 32, mass: 0.6, restDelta: 0.0005 });
@@ -155,35 +238,67 @@ function SceneRun({ act, scenes, onOpen }) {
     const i = Math.min(n - 1, Math.max(0, Math.floor(v * n)));
     if (i !== active) {
       setActive(i);
-      play("fly");
+      play("fly"); // the lamp shifting onto the next scene
     }
   });
 
-  if (!n) return null;
-  if (reduced) {
-    return (
-      <ol className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-4 pb-24">
-        {scenes.map((s) => (
-          <li key={s.id} id={`scene-${s.id}`}>
-            <SceneBody scene={s} active={false} onOpen={onOpen} />
-          </li>
-        ))}
-      </ol>
-    );
-  }
+  // Jump to a scene's mark in one go; the spring on progress carries the lights across.
+  const onJump = (i) => {
+    const mark = document.getElementById(`scene-${scenes[i].id}`);
+    if (mark) scrollTo({ top: mark.getBoundingClientRect().top + scrollY, behavior: "instant" });
+  };
+
+  // A deep link to a scene: the browser jumps before the page above has settled (fonts, the
+  // Lobby), so aim again once it has.
+  useEffect(() => {
+    const i = scenes.findIndex((s) => location.hash === `#scene-${s.id}`);
+    if (i < 0) return;
+    let raf = 0;
+    document.fonts.ready.then(() => (raf = requestAnimationFrame(() => onJump(i))));
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
+
   return (
-    <div ref={ref} className="relative" style={{ height: `calc(${n} * 90svh + 100svh)` }} aria-label={`Act ${act.number} scenes`}>
-      {/* deep-link targets: one per scene, at the scroll position where it holds centre stage */}
+    <div ref={ref} className="gt-run relative" data-scenes="" style={{ height: `calc(${n} * 55svh + 100svh)` }}>
+      {/* deep-link targets: one per scene, at the scroll position where it holds the stage */}
       {scenes.map((s, i) => (
         <span key={s.id} id={`scene-${s.id}`} className="absolute left-0" style={{ top: `calc(${(i + 0.5) / n} * (100% - 100svh))` }} aria-hidden />
       ))}
-      <div className="sticky top-0 h-svh overflow-hidden">
-        {scenes.map((s, i) => (
-          <FlownScene key={s.id} scene={s} i={i} n={n} progress={progress} active={active === i} onOpen={onOpen} />
-        ))}
-        <p className="gt-kicker gt-scene-count" aria-live="polite">Scene {active + 1} of {n}</p>
+      <div className="gt-run-pin sticky top-0 h-svh overflow-hidden">
+        <RunHead act={act} scenes={scenes} active={active} run={ref} onJump={onJump} />
+        <div className="gt-run-stage">
+          <StageSpot progress={progress} n={n} />
+          {scenes.map((s, i) => (
+            <StageScene key={s.id} scene={s} i={i} n={n} progress={progress} active={active === i} upNext={active === i - 1} onOpen={onOpen} />
+          ))}
+        </div>
       </div>
     </div>
+  );
+}
+
+// Reduced motion: the act title, then its scenes as a plain list.
+function SceneList({ scenes, onOpen }) {
+  return (
+    <ol className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-4 pb-24">
+      {scenes.map((s) => (
+        <li key={s.id} id={`scene-${s.id}`}>
+          <SceneBody scene={s} active={false} onOpen={onOpen} />
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Act({ act, scenes, onOpen }) {
+  const reduced = useReducedPref();
+  if (scenes.length && !reduced) return <SceneRun act={act} scenes={scenes} onOpen={onOpen} />;
+  return (
+    <>
+      <ActTitle act={act} />
+      {scenes.length > 0 && <SceneList scenes={scenes} onOpen={onOpen} />}
+    </>
   );
 }
 
@@ -320,8 +435,7 @@ export default function StageActs({ acts, scenesByAct, decisionsTotal }) {
       {acts.map((act) => (
         <div key={act.id}>
           <section id={`act-${act.id}`} data-light={act.light}>
-            <ActTitle act={act} />
-            <SceneRun act={act} scenes={scenesByAct[act.id] ?? []} onOpen={onOpen} />
+            <Act act={act} scenes={scenesByAct[act.id] ?? []} onOpen={onOpen} />
           </section>
           {act.status === "done" && act.intermission && <Intermission act={act} />}
         </div>

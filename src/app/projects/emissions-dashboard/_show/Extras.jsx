@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { m as motion, useTransform } from "framer-motion";
+import Masks from "./Masks";
 
 // Small set pieces for the intro: the ticket you tear at the door, the audience in front of you,
 // and the dust drifting through the followspot.
@@ -24,6 +25,7 @@ export function Ticket({ progress, title, act, date }) {
           <span className="gt-kicker" style={{ color: "#6b5a4e" }}>{date}</span>
         </motion.div>
         <motion.div className="gt-ticket-stub" style={{ x: stubX, y: stubY, rotate: stubR, opacity: stubO }}>
+          <Masks className="gt-masks-ticket" />
           <span className="gt-display">No. 001</span>
         </motion.div>
       </div>

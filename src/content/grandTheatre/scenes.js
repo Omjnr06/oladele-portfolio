@@ -1,15 +1,15 @@
 // The timeline. Most updates are one new entry at the bottom of this list.
 //
-// type decides the room it also shows up in:
-//   moment | food | timelapse | team -> Green Room
-//   build    -> Booth (set `booth` to an id in booth.js)
-//   decision -> Decisions (set `cue` to an id in cues.js)
-//   client | milestone -> Stage only
-// Every scene appears on the Stage under its act.
+// type: moment | food | timelapse | team | client | milestone, or
+//   build    -> also linked from Tech (set `booth` to an id in booth.js)
+//   decision -> its decision shows in the scene's Notes (set `cue` to an id in cues.js)
+// Every scene appears on the Stage under its act. Behind-the-scenes photos and timelapses that
+// aren't part of the story go on the Green Room wall instead (greenRoom.js).
 //
 // media items: { kind: "image", src, alt, fit? }   fit: "contain" for screenshots/wireframes (no crop)
 //              { kind: "video", poster, loop, full?, caption }   full = Supabase link, plays on press only
 // `more` is the scene's Notes. Leave it out for quick moments.
+// onStage: false keeps a scene in the record but off the Stage (cut for length; flip it back any time).
 // Media is added once Junior picks it; scenes without media render text only.
 
 export const scenes = [
@@ -42,7 +42,7 @@ export const scenes = [
     },
   },
   {
-    id: "backend-talk", date: "2026-11-05", act: "foundations", type: "team",
+    id: "backend-talk", date: "2026-11-05", act: "foundations", type: "team", onStage: false, // merged into devs-ready
     title: "Teaching the backend concepts to the developers",
     line: "FastAPI, schemas, ORMs, row-level security, Pydantic and how services talk to each other.",
     more: {
@@ -50,7 +50,7 @@ export const scenes = [
     },
   },
   {
-    id: "repo-setup", date: "2026-11-10", act: "foundations", type: "build",
+    id: "repo-setup", date: "2026-11-10", act: "foundations", type: "build", onStage: false, // its story lives in Tech
     title: "Setting up the repo myself",
     line: "Monorepo, Biome, Ruff, pre-commit, Docker and CI, set up by hand on Windows.",
     booth: "monorepo-ci", cue: "foundations-first",
@@ -70,22 +70,31 @@ export const scenes = [
   {
     id: "schema-review", date: "2026-11-16", act: "foundations", type: "build",
     title: "Schema v1 to v2",
-    line: "Reviewed the devs' draft schema and changed their multiple tables idea into one big table for ease of use, scalability and an easier handoff.",
+    line: "Reviewed the devs' draft schema and changed their multiple tables idea into one big table for ease of use, scalability and an easier handoff. It went live on main two days later.",
     booth: "schema", cue: "one-big-table",
   },
   {
-    id: "database-live", date: "2026-11-18", act: "foundations", type: "build",
+    id: "database-live", date: "2026-11-18", act: "foundations", type: "build", onStage: false, // folded into schema-review
     title: "Database live on main",
     line: "17 tables, the first migration, seed data and a health check, merged to main.",
     booth: "stack",
   },
   {
-    id: "sprint-one", date: "2026-11-19", act: "foundations", type: "team",
+    id: "sprint-one", date: "2026-11-19", act: "foundations", type: "team", onStage: false, // merged into devs-ready
     title: "Sprint 1 tickets",
     line: "Three backend tickets sized to three skill levels, and one frontend task split between three devs.",
     cue: "tickets-by-skill",
     more: {
       body: "Each ticket has context, a contract to code against before the backend exists, exact file paths, acceptance criteria, tests, a five-hour time box and rules for developing with AI: never paste secrets, don't let AI invent the API shape, and understand what you ship.",
+    },
+  },
+  {
+    id: "devs-ready", date: "2026-11-19", act: "foundations", type: "team",
+    title: "Getting six devs ready to build",
+    line: "A backend crash course, then Sprint 1 tickets sized to each dev's skill level.",
+    cue: "tickets-by-skill",
+    more: {
+      body: "The hard part was teaching FastAPI, schemas, ORMs and row-level security without overloading them, so I used a restaurant analogy to show how the frontend, backend, database and APIs work together. Then I wrote Sprint 1: three backend tickets sized to three skill levels, and one frontend task split between three devs. Each ticket has context, a contract to code against before the backend exists, exact file paths, acceptance criteria, tests, a five-hour time box and rules for developing with AI: never paste secrets, don't let AI invent the API shape, and understand what you ship.",
     },
   },
   {

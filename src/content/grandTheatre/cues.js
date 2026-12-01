@@ -76,7 +76,7 @@ export const cues = [
   { id: "tickets-by-skill", date: "2026-11-18", act: "foundations", area: "team",
     call: "Size tickets to skill level and five hours a week.",
     why: "On the backend, the strongest dev got auth, the middle dev got lookup endpoints, and a dev who had never coded got pure math functions with no database and no secrets. The frontend got one bigger task split between three devs. Every ticket has file paths, acceptance criteria and a time box.",
-    scene: "sprint-one" },
+    scene: "devs-ready" },
   { id: "stay-on-clerk", date: "2026-11-18", act: "foundations", area: "tech",
     call: "Stay on Clerk.",
     why: "I considered Better Auth. It would have meant owning the user tables, emails and security patches, and FastAPI would still need its own token check. Clerk's free plan is plenty and the app can be transferred to the theatre at handoff.",

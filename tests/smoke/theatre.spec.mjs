@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { watchErrors } from "../routes.mjs";
-import { show, acts, cues, scenes, booth, ROOMS } from "../../src/content/grandTheatre/index.js";
+import { show, acts, cues, scenes, booth, cast, greenRoom, ROOMS } from "../../src/content/grandTheatre/index.js";
 
 // The Grand Theatre show is hidden until show.published is true. A normal build must 404 it and
 // nothing may link to it. A build made with THEATRE_PREVIEW=1 renders it (run this spec with the
@@ -72,19 +72,49 @@ test.describe("grand theatre preview", () => {
   });
 
   test("a scene opens its Notes with the decision behind it, and Escape closes it", async ({ page }) => {
-    const scene = scenes.find((s) => s.more);
+    const scene = scenes.find((s) => s.more && s.onStage !== false);
     await page.goto(`${SHOW}#scene-${scene.id}`);
     await page.waitForTimeout(1500);
-    await page.locator(".gt-flown:not([inert]) .gt-more").first().click();
+    await page.locator(".gt-scene:not([inert]) .gt-more").first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
     if (scene.cue) await expect(page.getByRole("dialog")).toContainText(cues.find((c) => c.id === scene.cue).call);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("a hash deep link lands on that decision", async ({ page }) => {
+  test("each act's setlist lists only its on-stage scenes and jumps straight to one", async ({ page }) => {
+    const act = acts.find((a) => scenes.filter((s) => s.act === a.id && s.onStage !== false).length > 2);
+    const onStage = scenes.filter((s) => s.act === act.id && s.onStage !== false).sort((a, b) => a.date.localeCompare(b.date));
+    const last = onStage.at(-1);
+    await page.goto(`${SHOW}#scene-${onStage[0].id}`);
+    await page.waitForTimeout(800);
+    const items = page.locator(`[aria-label="Scenes in Act ${act.number}"] button`);
+    await expect(items).toHaveCount(onStage.length);
+    for (const s of scenes.filter((x) => x.onStage === false)) await expect(page.locator(`#scene-${s.id}`)).toHaveCount(0);
+    await items.last().click();
+    await expect(items.last()).toHaveAttribute("aria-current", "step");
+    await expect(page.locator(".gt-scene:not([inert])").filter({ hasText: last.title })).toBeVisible();
+  });
+
+  test("a hash deep link lands on that decision, with its call in the spotlight", async ({ page }) => {
     await page.goto(`${SHOW}#decision-apis-for-facts`);
     await expect(page.locator("#decision-apis-for-facts")).toBeInViewport();
+    await expect(page.locator("#decision-apis-for-facts")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#gt-decision-panel")).toContainText(cues.find((c) => c.id === "apis-for-facts").call);
+  });
+
+  test("the cue strip brings any decision on by click, arrows and the step buttons", async ({ page }) => {
+    await page.goto(`${SHOW}#decisions`);
+    const panel = page.locator("#gt-decision-panel");
+    await expect(panel).toContainText(cues[0].call);
+    await page.locator(`#decision-${cues[5].id}`).click();
+    await expect(panel).toContainText(cues[5].call);
+    await expect(page).toHaveURL(new RegExp(`#decision-${cues[5].id}$`));
+    await page.keyboard.press("ArrowRight");
+    await expect(panel).toContainText(cues[6].call);
+    await expect(page.locator(`#decision-${cues[6].id}`)).toBeFocused();
+    await page.getByRole("button", { name: "Previous decision" }).click();
+    await expect(panel).toContainText(cues[5].call);
   });
 
   test("the Booth's faders switch exhibits by click and keyboard, and keep it in the URL", async ({ page }) => {
@@ -111,7 +141,7 @@ test.describe("grand theatre preview", () => {
 
   test("a decision's link opens its exhibit in Tech, and Back returns to the decision", async ({ page }) => {
     await page.goto(`${SHOW}#decision-confidence-tags`);
-    await page.locator("#decision-confidence-tags a[href='#booth-confidence-tags']").click();
+    await page.locator("#decisions a[href='#booth-confidence-tags']").click();
     await expect(page.locator("#gt-fader-confidence-tags")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#gt-exhibit-confidence-tags")).toBeInViewport();
     await page.getByRole("button", { name: "Back to where you were" }).click();
@@ -149,6 +179,33 @@ test.describe("grand theatre preview", () => {
     await page.goto(`${SHOW}#booth-monorepo-ci`);
     await expect(page.locator("#gt-fader-monorepo-ci")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(".gt-board")).toBeInViewport();
+  });
+
+  test("every room is built: nothing says it's still in rehearsal", async ({ page }) => {
+    await page.goto(SHOW);
+    await expect(page.getByText("In rehearsal")).toHaveCount(0);
+  });
+
+  test("the Green Room pegs up every photo and clip, and clips wait until they're on screen", async ({ page }) => {
+    const errors = watchErrors(page);
+    const mp4 = [];
+    page.on("request", (r) => /\.mp4/.test(r.url()) && mp4.push(r.url()));
+    await page.goto(`${SHOW}#green-room`);
+    await expect(page.locator("#green-room .gt-polaroid")).toHaveCount(greenRoom.length);
+    for (const g of greenRoom) await expect(page.locator("#green-room").getByText(g.caption)).toBeAttached();
+    const clip = greenRoom.find((g) => g.kind === "clip");
+    if (clip) expect(mp4.filter((u) => u.includes(clip.loop)).length, "clips far off screen stay unloaded").toBeLessThanOrEqual(1);
+    expect(errors).toEqual([]);
+  });
+
+  test("the Curtain Call credits everyone, shows their reviews, and offers one way on", async ({ page }) => {
+    await page.goto(`${SHOW}#curtain-call`);
+    const call = page.locator("#curtain-call");
+    for (const p of cast) await expect(call.getByText(p.name, { exact: true })).toBeAttached();
+    for (const p of cast.filter((x) => x.review)) await expect(call.getByText(p.review)).toBeAttached();
+    await expect(call.locator(".gt-masks")).toHaveCount(1);
+    await expect(call.locator(".gt-cta")).toHaveCount(1);
+    await expect(call.locator(".gt-cta")).toHaveAttribute("href", STUDY);
   });
 
   test("the formal case study renders and links back", async ({ page }) => {
