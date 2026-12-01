@@ -135,29 +135,35 @@ list in `scripts/check-content.mjs`, and to each pack's renderer once packs exis
 
 ## Posting a Grand Theatre update
 
-The Grand Theatre show (`/projects/emissions-dashboard`) lives in `grandTheatre/`. It stays
-hidden (404 on the live site, linked from nowhere) until `published: true` in `show.js`. You can
-see it in `npm run dev` and on Vercel preview deploys.
+The Grand Theatre show (`/projects/emissions-dashboard`) lives in `grandTheatre/`. It's live
+(`published: true` in `show.js`); set it to `false` to hide it again (404, linked from nowhere).
 
 | File | What's in it |
 | --- | --- |
-| `show.js` | Title, pitch, **Now playing** (`nowPlaying.act` + `label`), opening night, social links, photo credits, `published` |
+| `show.js` | Title, pitch, **Now playing** (`nowPlaying.act` + `label`), opening night, social links, photo credits, `teamPhoto` (the Curtain Call photo, a `greenRoom.js` id), `published` |
 | `acts.js` | The 4 acts. Move `status: "now"` along as the project moves |
 | `scenes.js` | The timeline. **Most updates are one new scene** |
 | `cues.js` | Decisions, numbered in order (the Decisions room) |
-| `booth.js` | Booth exhibits (how it's built) |
-| `cast.js` | Credits. Add a dev's one-word `review` when they send it |
+| `booth.js` | Tech exhibits (the booth's faders and their diagrams) |
+| `greenRoom.js` | **The Green Room wall: photos, food, timelapses. One line each** |
+| `cast.js` | Credits. Add a dev's `review` (their words, a few at most) when they send it |
 | `caseStudy.js` | The formal case study (normal blocks, see above) |
 
-**To post an update:**
+**To add photos or a timelapse to the Green Room (the easiest update):**
+
+1. `npm run theatre-media -- --from "<folder>" "<file>"`. Clips: add `--crop` to trim black bars,
+   `--cut 2.4-3.3` to drop a shaky stretch.
+2. Paste the Green Room line it prints into `greenRoom.js`, then fix the date and write the
+   `alt` (what's in the picture) and `caption` (one short line). Optional `tag`: team, food, work, client.
+3. `npm run check-content`. It fails on leftover TODOs, missing files and future dates.
+
+**To post a Stage update:**
 
 1. Put the photos/clips in a folder and run
    `npm run theatre-media -- --from "<folder>"` (add `--start 12` to start a clip's loop 12 s in).
    It writes small files to `public/assets/theatre/` and prints a `media: [...]` block to paste.
    iPhone HEIC photos need `pip install pillow-heif` once.
-2. Upload the **original** clip to the Supabase `portfolio-media` bucket and put its link in `full`
-   (it only streams when someone presses play).
-3. Add a scene to the bottom of `scenes.js`:
+2. Add a scene to the bottom of `scenes.js`:
    ```js
    {
      id: "pizza-after-sprint-2", date: "2026-12-09", act: "build", type: "food",
@@ -167,10 +173,11 @@ see it in `npm run dev` and on Vercel preview deploys.
      more: { body: "Optional: the scene's Notes." },   // leave out for quick moments
    }
    ```
-   `type` decides which room it also appears in: `moment`, `food`, `timelapse`, `team` → Green
-   Room; `build` (needs `booth`) → Booth; `decision` (needs `cue`) → Decisions; `client`,
-   `milestone` → Stage only.
-4. A new decision? Add it to `cues.js` where it belongs in time. Numbers are automatic (the
+   `type` is one of moment, food, timelapse, team, build (needs `booth`), decision (needs
+   `cue`), client, milestone. Every scene is on the Stage; behind-the-scenes photos go on the
+   Green Room wall instead (above). Each act is one pinned screen with a setlist, so keep an act
+   to about five scenes: to retire one without deleting it, add `onStage: false`.
+3. A new decision? Add it to `cues.js` where it belongs in time. Numbers are automatic (the
    position in the list), and so is the "decisions made" count on the intermission cards:
    ```js
    { id: "short-name", date: "2026-12-09", act: "build", area: "product",
@@ -179,11 +186,11 @@ see it in `npm run dev` and on Vercel preview deploys.
      quote: "Optional: what you actually said.", scene: "optional-scene-id", booth: "optional (tech only)" },
    ```
    `area` is one of tech, product, client, team, money, handoff.
-5. Finished an act? In `acts.js`, set its `status` to `"done"`, the next act's to `"now"`, and
+4. Finished an act? In `acts.js`, set its `status` to `"done"`, the next act's to `"now"`, and
    give it an `intermission` list of up to 4 real numbers:
    `{ value: 12, label: "sprints shipped", note: "optional small print" }`. `value` can be a
    number (it rolls up like a counter), `"decisions"` (counted from the Decisions list), or short
    text like `"7–8"`.
-6. Screenshots and wireframes: add `fit: "contain"` to the image so it isn't cropped.
-7. `npm run check-content`. It catches broken links between files, missing alt text, future dates,
+5. Screenshots and wireframes: add `fit: "contain"` to the image so it isn't cropped.
+6. `npm run check-content`. It catches broken links between files, missing alt text, future dates,
    and **blocks client staff names and internal links** (list in `scripts/check-content.mjs`).

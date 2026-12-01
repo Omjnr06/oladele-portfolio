@@ -7,7 +7,7 @@ import { projects } from "../src/content/projects.js";
 import { skills, experience, resumeProjects, education } from "../src/content/resume.js";
 import { caseStudies } from "../src/content/caseStudies/index.js";
 import { searchAliases } from "../src/content/searchAliases.js";
-import { show, acts, scenes, cues, booth, cast, SCENE_TYPES } from "../src/content/grandTheatre/index.js";
+import { show, acts, scenes, cues, booth, cast, greenRoom, SCENE_TYPES } from "../src/content/grandTheatre/index.js";
 import { emissionsCaseStudy } from "../src/content/grandTheatre/caseStudy.js";
 
 const BLOCK_TYPES = ["heading", "text", "tags", "points", "schema", "video", "screens", "compare", "image", "figure", "flow", "note", "link", "resources", "themeDemo"];
@@ -302,6 +302,7 @@ caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join(
     ref(s.booth, boothIds, `${at}.booth`, "booth.js");
     if (s.type === "decision" && !s.cue) fail(`${at}.cue`, "a decision scene needs a cue");
     if (s.type === "build" && !s.booth) fail(`${at}.booth`, "a build scene needs a booth exhibit");
+    if (s.onStage !== undefined && s.onStage !== false) fail(`${at}.onStage`, "can only be false (leave it out to show the scene)");
     if (s.room !== undefined && !["green-room", "booth", "decisions"].includes(s.room)) fail(`${at}.room`, "must be green-room, booth or decisions");
     s.media?.forEach((m, j) => media(m, `${at}.media[${j}]`));
     if (s.more !== undefined) {
@@ -363,11 +364,28 @@ caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join(
     if (p.review !== undefined && (str(p.review, `${G}.cast[${i}].review`), p.review.split(/\s+/).length > 12)) fail(`${G}.cast[${i}].review`, "keep reviews short (12 words max)");
   });
 
+  // The Green Room wall: one line per photo or clip, files must exist, words must be filled in.
+  list(greenRoom, `${G}.greenRoom`) && uniqueIds(greenRoom, `${G}.greenRoom`);
+  greenRoom.forEach((g, i) => {
+    const at = `${G}.greenRoom[${i}]`;
+    if (!DATE.test(g.date ?? "")) fail(`${at}.date`, "must be YYYY-MM-DD");
+    else if (g.date > today) fail(`${at}.date`, "is in the future");
+    for (const k of ["alt", "caption"]) {
+      str(g[k], `${at}.${k}`);
+      if (/TODO/.test(g[k] ?? "")) fail(`${at}.${k}`, "still says TODO");
+    }
+    if (g.kind === "photo") asset(g.src, `${at}.src`);
+    else if (g.kind === "clip") { asset(g.poster, `${at}.poster`); asset(g.loop, `${at}.loop`); }
+    else fail(`${at}.kind`, 'must be "photo" or "clip"');
+    if (g.tag !== undefined && !["team", "food", "work", "client"].includes(g.tag)) fail(`${at}.tag`, "must be team | food | work | client");
+  });
+  if (show.teamPhoto !== undefined && !greenRoom.some((g) => g.id === show.teamPhoto && g.kind === "photo")) fail(`${G}.show.teamPhoto`, "must be the id of a photo in greenRoom.js");
+
   checkStudy(emissionsCaseStudy, `${G}.caseStudy`, join("src/app/projects", emissionsCaseStudy.slug, "case-study", "page.js"));
 
   // Privacy: client staff are never named and internal links never ship. Add to this list freely.
   const BLOCKED = [/\bBen\b/, /\bPaul\b/, /UWO-TSI/i, /figma\.com/i, /drive\.google/i, /discord\.(gg|com)/i, /neon\.tech/i, /clerk\.(accounts|com)/i, /@grandtheatre\.com/i];
-  const text = JSON.stringify({ show, acts, scenes, cues, booth, cast, emissionsCaseStudy });
+  const text = JSON.stringify({ show, acts, scenes, cues, booth, cast, greenRoom, emissionsCaseStudy });
   BLOCKED.forEach((re) => {
     const hit = text.match(re);
     if (hit) fail(G, `contains "${hit[0]}", which must never be published (client staff names and internal links are blocked)`);

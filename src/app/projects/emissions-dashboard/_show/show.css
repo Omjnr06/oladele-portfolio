@@ -280,6 +280,8 @@
   clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
   pointer-events: none;
 }
+.gt-haze { transition: opacity 500ms ease-out; }
+.gt-backdrop[data-scenes] .gt-haze { opacity: 0; }
 
 /* The followspot (signature). Moved with transform only. */
 .gt-spot {
@@ -339,9 +341,9 @@
   border-radius: 0 4px 4px 0;
   font-size: 12px;
   color: var(--gt-red-deep);
-  writing-mode: vertical-rl;
   transform-origin: 0% 50%;
 }
+.gt-ticket-stub .gt-display { writing-mode: vertical-rl; }
 
 /* ---------- The audience. Static on purpose: per-head animation inside a big scaled SVG made
    the browser repaint a full-width layer every frame (halved the frame rate, measured). */
@@ -467,35 +469,66 @@
 
 /* Act title: a dim copy under a lit copy that scroll reveals left to right (clip-path, text only). */
 .gt-act-dim { display: block; color: #3a2f2a; }
-.gt-act-lit { position: absolute; inset: 0; color: var(--gt-text); will-change: clip-path; }
+.gt-act-lit {
+  position: absolute;
+  inset: 0;
+  color: var(--gt-text);
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1100ms cubic-bezier(0.22, 1, 0.36, 1) 150ms;
+}
+.gt-act-lit[data-lit] { clip-path: inset(0 0 0 0); }
+@media (prefers-reduced-motion: reduce) { .gt-act-lit { transition: none; } }
 
-/* A scene flown in on two cables. The whole piece moves as one layer. */
-.gt-flown-wrap {
+/* A scene on its mark. Each one sits at a fixed place on the stage (--place × --gt-stage-shift,
+   which is 0 on phones) and only fades with the lights. */
+.gt { --gt-stage-shift: min(7vw, 112px); }
+.gt-scene-wrap {
   position: absolute;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 72px 16px 96px;
+  translate: calc(var(--place, 0) * var(--gt-stage-shift)) 0;
   pointer-events: none;
 }
-.gt-flown {
+.gt-scene {
   position: relative;
   width: min(1040px, 100%);
   max-height: 100%;
-  transform-origin: 50% 0;
   will-change: transform;
   pointer-events: auto;
 }
-.gt-cable {
+
+/* The followspot working the scenes: a soft beam from the grid and a pool on the stage. It slides to
+   the next scene's mark, narrowing while it travels. Transform and opacity only. */
+.gt-stagespot {
   position: absolute;
-  bottom: 100%;
-  width: 1px;
-  height: 120svh;
-  background: linear-gradient(transparent, rgb(243 238 234 / 0.25));
+  inset: 0;
+  translate: calc(var(--place, 0) * var(--gt-stage-shift)) 0;
+  pointer-events: none;
 }
-.gt-cable-l { left: 12%; }
-.gt-cable-r { right: 12%; }
+.gt-stagespot-rig { position: absolute; inset: 0; will-change: transform; }
+.gt-stagespot-beam {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 760px;
+  height: 100%;
+  margin-left: -380px;
+  background: linear-gradient(rgb(255 236 210 / 0.11), rgb(255 236 210 / 0.035) 70%, transparent);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+}
+.gt-stagespot-pool {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1100px;
+  height: 640px;
+  margin: -300px 0 0 -550px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 236 210 / 0.12), rgb(255 236 210 / 0.04) 60%, transparent);
+}
 .gt-panel {
   display: grid;
   gap: 24px;
@@ -558,11 +591,10 @@
 }
 .gt-more:hover { border-color: var(--gt-red); }
 .gt-more:active { transform: scale(0.97); }
-.gt-scene-count { position: absolute; left: 16px; bottom: 88px; }
 @media (max-width: 767px) {
   .gt-panel-text h3 { font-size: 20px; }
-  .gt-scene-count { display: none; }
-  .gt-flown-wrap { padding: 72px 12px 80px; }
+  .gt-scene-wrap { padding: 72px 12px 80px; }
+  .gt { --gt-stage-shift: 0px; }
   .gt-panel { padding: 16px; gap: 16px; }
 }
 
@@ -938,25 +970,105 @@
 .gt-why .gt-why-quote { margin-top: -8px; font-style: italic; color: var(--gt-muted); }
 
 /* The Decisions room: a plain numbered list. */
-.gt-decision {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  gap: 16px;
-  padding: 24px 0;
-  border-bottom: 1px solid var(--gt-line);
-  scroll-margin-top: 96px;
+/* ---------- Decisions: one call in the spotlight, a cue strip of every number under it ---------- */
+.gt-decisions-room { display: flex; flex-direction: column; min-height: 100svh; padding-top: 80px; padding-bottom: 96px; }
+.gt-cues { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.gt-cue-stage { position: relative; display: grid; flex: 1; align-items: center; padding: 16px 0 24px; }
+.gt-cue-spot {
+  position: absolute;
+  left: -120px;
+  top: 50%;
+  width: 720px;
+  height: 520px;
+  margin-top: -260px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 236 210 / 0.1), rgb(255 236 210 / 0.03) 60%, transparent);
+  pointer-events: none;
+  animation: gt-relight 700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.gt-decision-n {
+@keyframes gt-relight {
+  from { opacity: 0.3; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.gt-cue { position: relative; display: grid; grid-template-columns: minmax(160px, 280px) minmax(0, 1fr); gap: 48px; align-items: start; }
+.gt-cue-n {
   font-family: var(--font-oswald), sans-serif;
-  font-size: 32px;
-  line-height: 1;
+  font-size: clamp(5rem, min(13vw, 22svh), 11rem);
+  font-weight: 600;
+  line-height: 0.85;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--gt-red);
+}
+.gt-cue-text { max-width: 640px; }
+.gt-cue-call { margin-top: 12px; font-size: clamp(1.5rem, min(2.6vw, 4.2svh), 2.25rem); font-weight: 500; line-height: 1.2; }
+.gt-cue-why { margin-top: 16px; line-height: 1.6; color: rgb(243 238 234 / 0.8); }
+.gt-cue-quote { margin-top: 12px; font-style: italic; color: var(--gt-muted); }
+.gt-cue-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font-size: 14px; color: var(--gt-red-text); }
+.gt-cue-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.gt-cue-bar { display: grid; gap: 16px; padding-top: 24px; border-top: 1px solid var(--gt-line); }
+.gt-cue-steps { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gt-cue-step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--gt-line);
+  border-radius: 999px;
+  color: var(--gt-text);
+  transition: border-color 160ms ease-out, transform 120ms var(--gt-ease);
+}
+.gt-cue-step:hover { border-color: var(--gt-red); }
+.gt-cue-step:active { transform: scale(0.97); }
+.gt-cue-count { min-width: 64px; text-align: center; font-family: var(--font-geist-mono), monospace; font-size: 12px; color: var(--gt-muted); }
+.gt-cue-count-n { color: var(--gt-text); }
+.gt-cue-peek { flex: 1; min-width: 0; margin-left: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; color: var(--gt-muted); }
+.gt-cue-strip { display: flex; gap: 24px; overflow-x: auto; scrollbar-width: none; position: relative; }
+.gt-cue-group { display: grid; gap: 8px; flex: none; }
+.gt-cue-act { font-family: var(--font-geist-mono), monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gt-muted); }
+.gt-cue-ticks { display: flex; gap: 4px; }
+.gt-cue-tick {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  border-bottom: 2px solid var(--gt-line);
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 13px;
   color: var(--gt-muted);
+  transition: color 160ms ease-out, border-color 160ms ease-out;
 }
-.gt-decision:target .gt-decision-n { color: var(--gt-red-text); }
-@media (max-width: 640px) {
-  .gt-decision { grid-template-columns: 32px minmax(0, 1fr); gap: 12px; }
-  .gt-decision-n { font-size: 24px; }
+.gt-cue-tick:hover { color: var(--gt-text); border-bottom-color: rgb(243 238 234 / 0.4); }
+.gt-cue-tick[aria-selected="true"] { color: var(--gt-text); border-bottom-color: var(--gt-red); }
+@media (max-width: 767px) {
+  .gt-cue-bar { order: -1; padding: 0 0 16px; border-top: 0; border-bottom: 1px solid var(--gt-line); }
+  .gt-cue-peek { display: none; }
+  .gt-cue-steps { justify-content: space-between; }
+  .gt-decisions-room { padding-top: 64px; padding-bottom: 88px; }
+  .gt-cue-stage { align-items: start; padding: 16px 0 0; }
+  .gt-cue-spot { left: -200px; top: 120px; }
+  .gt-cue { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .gt-cue-n { font-size: 56px; }
+  .gt-cue-call { font-size: 22px; }
+  .gt-cue-why { margin-top: 8px; font-size: 15px; line-height: 1.55; }
 }
+/* Short screens (laptops at 768px, small phones): drop the intro line and tighten so it still fits. */
+@media (max-height: 820px) {
+  .gt-decisions-room { padding-top: 72px; }
+  .gt-decisions-room .gt-room-intro { display: none; }
+  .gt-decisions-room header { margin-bottom: 8px; }
+  .gt-cue-bar { gap: 8px; padding-top: 16px; }
+  .gt-cue-stage { padding: 8px 0 16px; }
+}
+@media (max-height: 820px) and (max-width: 767px) {
+  .gt-decisions-room { padding-top: 60px; }
+  .gt-decisions-room header h2 { font-size: 32px; }
+  .gt-cue-bar { padding: 0 0 8px; }
+  .gt-cue-n { display: none; } /* the counter above says which one it is */
+  .gt-cue-why { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .gt-cue-spot { animation: none; } }
 
 /* After an in-page jump, one way back to where you were. */
 .gt-back {
@@ -979,3 +1091,227 @@
 }
 .gt-back:hover { border-color: var(--gt-muted); }
 .gt-back:active { scale: 0.97; }
+
+/* ---------- Pass 4 ---------- */
+/* Comedy and tragedy: one line mark. Fill is the surface behind it, so the holes read as cut-outs. */
+.gt-masks { display: block; color: var(--gt-red); --mask-fill: var(--gt-bg); overflow: visible; }
+.gt-mask-face { fill: var(--mask-fill); stroke: currentColor; stroke-width: 2.4; stroke-linejoin: round; }
+.gt-mask-hole { fill: currentColor; }
+.gt-mask-line { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.gt-masks-ticket { width: 40px; height: auto; margin-bottom: 8px; color: var(--gt-red-deep); --mask-fill: #efe4d3; }
+.gt-masks-call { width: clamp(120px, 16vw, 180px); height: auto; margin: 0 auto; --mask-fill: rgb(13 10 9 / 0.85); }
+
+/* ---------- The Green Room wall ---------- */
+.gt-pegwall { list-style: none; }
+.gt-pegwall-stack {
+  display: grid;
+  gap: 48px 24px;
+  max-width: 1152px;
+  margin: 48px auto 0;
+  padding: 0 16px 96px;
+}
+@media (min-width: 640px) { .gt-pegwall-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gt-pegwall-pan {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  padding: 0 max(16px, calc((100vw - 1152px) / 2));
+  will-change: transform;
+}
+.gt-pegwall-pan > li { flex: none; width: 360px; }
+.gt-string {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 250px);
+  height: 1px;
+  background: rgb(243 238 234 / 0.18);
+}
+.gt-polaroid {
+  position: relative;
+  margin: 0;
+  padding: 12px 12px 16px;
+  background: #f1ebe3;
+  color: #2a1c16;
+  rotate: var(--tilt, 0deg);
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.75);
+  transition: rotate 220ms var(--gt-ease), translate 220ms var(--gt-ease);
+}
+.gt-polaroid:hover { rotate: 0deg; translate: 0 -4px; }
+.gt-peg {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 12px;
+  height: 28px;
+  margin-left: -6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #8a6e55, #b39376 50%, #8a6e55);
+}
+.gt-polaroid-shot { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #2a2321; }
+.gt-polaroid-shot img,
+.gt-polaroid-shot video { width: 100%; height: 100%; object-fit: cover; }
+.gt-polaroid-badge {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(13 10 9 / 0.7);
+  color: var(--gt-text);
+  font-size: 12px;
+}
+.gt-polaroid figcaption { display: grid; gap: 4px; margin-top: 12px; }
+.gt-polaroid-caption { font-size: 16px; line-height: 1.4; }
+.gt-polaroid-date { font-family: var(--font-geist-mono), monospace; font-size: 11px; letter-spacing: 0.06em; color: #6b5a4e; text-transform: uppercase; }
+
+/* ---------- The Curtain Call: house lights up ---------- */
+.gt-house-up {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 80svh;
+  overflow: hidden;
+  text-align: center;
+}
+.gt-house-up img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gt-house-dim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(13 10 9 / 0.9), rgb(13 10 9 / 0.75) 60%, var(--gt-bg));
+}
+.gt-house-up::after { /* the photo melts into the page below, whatever the dimmer is doing */
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 30%;
+  background: linear-gradient(transparent, var(--gt-bg));
+  pointer-events: none;
+}
+.gt-house-content { position: relative; z-index: 1; padding: 96px 16px; }
+.gt-call-photo { margin: 64px 0 0; }
+.gt-call-photo img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.gt-credits { display: grid; gap: 32px 32px; margin-top: 32px; }
+@media (min-width: 640px) { .gt-credits { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.gt-next { display: grid; gap: 32px; margin-top: 32px; }
+.gt-next > li { padding-top: 24px; border-top: 1px solid var(--gt-line); }
+.gt-exits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid var(--gt-line);
+}
+.gt-cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 4px;
+  background: var(--gt-red);
+  color: #fff;
+  font-weight: 500;
+  transition: background-color 160ms ease-out, transform 120ms var(--gt-ease);
+}
+.gt-cta:hover { background: var(--gt-red-deep); }
+.gt-cta:active { transform: scale(0.97); }
+.gt-exit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--gt-text);
+  text-decoration: underline;
+  text-decoration-color: var(--gt-line);
+  text-underline-offset: 4px;
+  transition: text-decoration-color 160ms ease-out;
+}
+.gt-exit:hover { text-decoration-color: var(--gt-red); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-polaroid { transition: none; }
+}
+
+/* ---------- One screen per act: title and setlist beside the stage ---------- */
+.gt-run { --gt-stage-shift: min(3vw, 48px); }
+.gt-run-pin { display: flex; flex-direction: column; padding: 68px 0 80px; }
+.gt-run-head { padding: 0 16px; }
+.gt-run-title { margin-top: 8px; font-size: 28px; }
+.gt-run-num { margin-right: 0.35em; }
+.gt-run-line { display: none; }
+.gt-setlist {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  margin: 12px -16px 0;
+  padding: 0 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  list-style: none;
+}
+.gt-setlist > li { flex: none; }
+.gt-setlist-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 240px;
+  padding: 0 12px;
+  border: 1px solid var(--gt-line);
+  border-radius: 999px;
+  color: var(--gt-muted);
+  font-size: 13px;
+  text-align: left;
+  transition: color 160ms ease-out, border-color 160ms ease-out, transform 120ms var(--gt-ease);
+}
+.gt-setlist-item:hover { color: var(--gt-text); }
+.gt-setlist-item:active { transform: scale(0.97); }
+.gt-setlist-item[aria-current="step"] { color: var(--gt-text); border-color: var(--gt-red); }
+.gt-setlist-n { font-family: var(--font-geist-mono), monospace; font-size: 11px; letter-spacing: 0.06em; }
+.gt-setlist-item[aria-current="step"] .gt-setlist-n { color: var(--gt-red); }
+.gt-setlist-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gt-run-stage { position: relative; flex: 1; min-height: 0; }
+.gt-run .gt-scene-wrap { padding: 12px 12px 0; }
+.gt-run .gt-scene { width: 100%; }
+.gt-run .gt-panel { max-width: 600px; }
+.gt-run .gt-panel-media { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.gt-run .gt-media-main { aspect-ratio: auto; height: min(28svh, 220px); }
+
+@media (min-width: 1024px) {
+  .gt-run-pin {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    gap: 48px;
+    padding: 72px max(32px, calc((100vw - 1280px) / 2)) 88px;
+  }
+  .gt-run-head { align-self: center; padding: 0; }
+  .gt-run-title { margin-top: 16px; font-size: clamp(2.5rem, 4.5vw, 4.5rem); }
+  .gt-run-num { display: block; margin: 0 0 4px; font-size: 0.45em; letter-spacing: 0.06em; }
+  .gt-run-line { display: block; max-width: 36ch; margin-top: 16px; line-height: 1.6; color: rgb(243 238 234 / 0.8); }
+  .gt-setlist { flex-direction: column; gap: 0; margin: 32px 0 0; padding: 0; overflow: visible; }
+  .gt-setlist-item {
+    width: 100%;
+    max-width: none;
+    gap: 12px;
+    padding: 8px 0;
+    border: 0;
+    border-top: 1px solid var(--gt-line);
+    border-radius: 0;
+    font-size: 15px;
+  }
+  .gt-setlist > li:last-child .gt-setlist-item { border-bottom: 1px solid var(--gt-line); }
+  .gt-setlist-title { white-space: normal; }
+  .gt-run .gt-scene-wrap { padding: 0; }
+  .gt-run .gt-panel { padding: 24px; }
+  .gt-run .gt-media-main { height: min(36svh, 340px); }
+}
+@media (max-width: 767px) {
+  .gt-run { --gt-stage-shift: 0px; }
+  .gt-run-pin { padding: 60px 0 72px; }
+  .gt-run-head > .gt-kicker { display: none; } /* the act title says enough on a phone */
+  .gt-run-title { margin-top: 4px; }
+  .gt-run .gt-media-main { height: min(22svh, 200px); }
+  .gt-run .gt-panel-text h3 { margin-top: 8px; font-size: 18px; }
+  .gt-run .gt-panel-text h3 + p { margin-top: 8px; font-size: 15px; }
+}

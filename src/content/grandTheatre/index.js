@@ -4,11 +4,12 @@ import { scenes } from "./scenes.js";
 import { cues as cueList } from "./cues.js";
 import { booth } from "./booth.js";
 import { cast, thanks } from "./cast.js";
+import { greenRoom } from "./greenRoom.js";
 
 // Cue numbers come from list order, so adding or moving a decision never needs renumbering.
 const cues = cueList.map((c, i) => ({ ...c, number: i + 1 }));
 
-export { show, acts, scenes, cues, booth, cast, thanks };
+export { show, acts, scenes, cues, booth, cast, thanks, greenRoom };
 
 export const ROOMS = [
   { id: "lobby", name: "Lobby", label: "Start here" },
@@ -37,8 +38,9 @@ export const roomFor = (scene) => scene.room ?? ROOM_BY_TYPE[scene.type] ?? null
 
 const byDate = (a, b) => a.date.localeCompare(b.date);
 
-export const scenesByAct = (actId) => scenes.filter((s) => s.act === actId).sort(byDate);
+const onStage = (s) => s.onStage !== false;
+export const scenesByAct = (actId) => scenes.filter((s) => s.act === actId && onStage(s)).sort(byDate);
 export const scenesInRoom = (roomId) => scenes.filter((s) => roomFor(s) === roomId).sort(byDate);
-export const latestScene = () => [...scenes].sort(byDate).at(-1);
+export const latestScene = () => scenes.filter(onStage).sort(byDate).at(-1);
 export const currentAct = () => acts.find((a) => a.id === show.nowPlaying.act);
 export const cuesFor = (boothId) => cues.filter((c) => c.booth === boothId);

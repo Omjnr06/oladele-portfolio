@@ -19,4 +19,5 @@ export const show = {
   ],
   // Theatre photos are the Grand's own. Name the photographer once Junior confirms who shot the "Tourism" set.
   photoCredit: "Theatre photography courtesy of the Grand Theatre",
+  teamPhoto: "team-mural", // a greenRoom.js id: the photo at the Curtain Call
 };

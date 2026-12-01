@@ -51,6 +51,7 @@ export default function ActsStage({ acts, children }) {
   const content = useRef(null);
   const current = useRef(acts[0].light);
   const [light, setLight] = useState(acts[0].light);
+  const [scenesOn, setScenesOn] = useState(false);
 
   // Every act and intermission section carries data-light; whichever is mid-screen sets the
   // lighting preset (CSS opacity crossfades) and cues the lamp sound when it changes.
@@ -69,12 +70,27 @@ export default function ActsStage({ acts, children }) {
       { rootMargin: "-45% 0px -45% 0px" },
     );
     els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    // While a scene run holds the stage, its own followspot does the lighting, so the haze beam
+    // (the page's one decorative effect) steps out rather than doubling up.
+    const runs = content.current?.querySelectorAll("[data-scenes]") ?? [];
+    const on = new Set();
+    const io2 = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => (e.isIntersecting ? on.add(e.target) : on.delete(e.target)));
+        setScenesOn(on.size > 0);
+      },
+      { rootMargin: "-45% 0px -45% 0px" },
+    );
+    runs.forEach((el) => io2.observe(el));
+    return () => {
+      io.disconnect();
+      io2.disconnect();
+    };
   }, [acts]);
 
   return (
     <div className="relative">
-      <div ref={backdrop} className="gt-backdrop" data-light={light} aria-hidden>
+      <div ref={backdrop} className="gt-backdrop" data-light={light} data-scenes={scenesOn ? "" : undefined} aria-hidden>
         <div className="gt-wash gt-wash-work" />
         <div className="gt-wash gt-wash-cool" />
         <div className="gt-wash gt-wash-warm" />
