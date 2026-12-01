@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { caseStudies } from "../../src/content/caseStudies/index.js";
 import { noSpotify } from "./helpers.mjs";
 
 const desktopOnly = (info) => test.skip(info.project.name !== "smoke-desktop", "windows is desktop only");
@@ -313,7 +314,7 @@ test("projects explorer opens case studies as their own windows", async ({ page 
   const explorer = win(page, "Projects");
   await explorer.getByRole("button", { name: "Case studies" }).click();
   const files = explorer.getByRole("option");
-  await expect(files).toHaveCount(3);
+  await expect(files).toHaveCount(caseStudies.length);
   await files.filter({ hasText: "JAM" }).dblclick();
   await expect(page).toHaveURL(/\/projects\/jam$/);
   const study = win(page, "JAM");

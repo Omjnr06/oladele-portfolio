@@ -63,7 +63,7 @@ function LobbyCopy({ show, latest, nowPlaying, ticket = false }) {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-4 text-center">
       <Marquee title={show.marquee} nowPlaying={nowPlaying} />
-      <p className="mt-6 max-w-xl text-base leading-relaxed text-[var(--gt-text)]/80 md:text-lg">{show.pitch}</p>
+      <p className="gt-pitch mt-6 max-w-xl text-base leading-relaxed text-[var(--gt-text)]/80 md:text-lg">{show.pitch}</p>
       <p className="gt-small gt-latest mt-6">
         Latest, {latest.when}: <span className="text-[var(--gt-text)]">{latest.title}</span>
       </p>

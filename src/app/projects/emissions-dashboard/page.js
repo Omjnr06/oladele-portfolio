@@ -1,17 +1,21 @@
-import { show, acts, cues, booth, cast, thanks, ROOMS, scenesByAct, scenesInRoom, latestScene, currentAct } from "@/content/grandTheatre";
+import { show, acts, cues, booth, cast, thanks, ROOMS, scenesByAct, scenesInRoom, latestScene, currentAct, statValue } from "@/content/grandTheatre";
 import { oswald, ubuntu } from "./_show/fonts";
 import Intro from "./_show/Intro";
 import ActsStage from "./_show/ActsStage";
+import StageActs from "./_show/StageActs";
 import RoomNav from "./_show/RoomNav";
 import "./_show/show.css";
 
-// Pass 1: Lobby, curtain, camera push and the act lighting are real. The Booth, Prompt Book,
-// Green Room and Curtain Call are plain for now (Passes 3 and 4), but already in the show's look.
+// Lobby + curtain (Pass 1/1.5) and the Stage: act titles, flown scenes, intermissions (Pass 2).
+// The Booth, Prompt Book, Green Room and Curtain Call are plain for now (Passes 3 and 4).
 
 const POWERUP = `try{if(!location.hash&&!navigator.webdriver&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!sessionStorage.getItem("gt-sign")){document.documentElement.dataset.gtPowerup="";sessionStorage.setItem("gt-sign","1")}}catch(e){}`;
 
 const fmt = (iso, opts = { day: "numeric", month: "short", year: "numeric" }) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { ...opts, timeZone: "UTC" });
+
+// Rooms still being built say so, so the page can go live and keep growing.
+const IN_REHEARSAL = new Set(["booth", "prompt-book", "green-room", "curtain-call"]);
 
 function RoomHead({ id, children }) {
   const room = ROOMS.find((r) => r.id === id);
@@ -19,46 +23,32 @@ function RoomHead({ id, children }) {
     <header className="mb-12">
       <p className="gt-kicker">{room.label}</p>
       <h2 className="gt-display mt-3 text-[clamp(2.5rem,7vw,5rem)] font-semibold">{room.name}</h2>
+      {IN_REHEARSAL.has(id) && <p className="gt-small mt-4">In rehearsal: this room is still being built.</p>}
       {children}
     </header>
   );
 }
 
-function Act({ act }) {
-  const scenes = scenesByAct(act.id);
-  return (
-    <section id={`act-${act.id}`} data-light={act.light} className="flex min-h-svh flex-col px-4 pb-32 pt-[18svh]">
-      <div className="mx-auto w-full max-w-3xl">
-        <p className={`gt-kicker ${act.status === "now" ? "gt-status-now" : ""}`}>
-          {act.status === "now" ? "Now playing" : act.status === "next" ? "Coming up" : "Played"}, {act.dates}
-        </p>
-        <h3 className="gt-display mt-4 text-[clamp(3rem,10vw,7rem)] font-semibold">
-          <span className="block text-[0.45em] tracking-[0.06em] text-[var(--gt-muted)]">Act {act.number}</span>
-          {act.title}
-        </h3>
-        <p className="mt-6 max-w-xl text-lg text-[var(--gt-text)]/80">{act.line}</p>
-        {scenes.length > 0 && (
-          <ol className="mt-12 border-t border-[var(--gt-line)]">
-            {scenes.map((s) => (
-              <li key={s.id} id={`scene-${s.id}`} className="grid grid-cols-[88px_1fr] gap-4 border-b border-[var(--gt-line)] py-4">
-                <span className="gt-kicker pt-1">{fmt(s.date, { day: "numeric", month: "short" })}</span>
-                <span>
-                  <span className="block font-medium">{s.title}</span>
-                  <span className="mt-1 block text-sm text-[var(--gt-muted)]">{s.line}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
-    </section>
-  );
+// Plain, serialisable data for the Stage (client component).
+function stageData() {
+  const cueNo = Object.fromEntries(cues.map((c) => [c.id, c.number]));
+  const actsOut = acts.map(({ id, number, title, dates, line, light, status, intermission }) => ({
+    id, number, title, dates, line, light, status,
+    intermission: intermission?.map((st) => ({ ...st, value: statValue(st, id) })),
+  }));
+  const byAct = Object.fromEntries(acts.map((a) => [a.id, scenesByAct(a.id).map((sc) => ({
+    id: sc.id, title: sc.title, line: sc.line, media: sc.media, more: sc.more,
+    when: fmt(sc.date, { day: "numeric", month: "short", year: "numeric" }),
+    cue: sc.cue, cueNumber: sc.cue ? cueNo[sc.cue] : undefined,
+  }))]));
+  return { actsOut, byAct };
 }
 
 export default function Page() {
   const latest = latestScene();
   const now = currentAct();
   const studyHref = `/projects/${show.slug}/case-study`;
+  const { actsOut, byAct } = stageData();
 
   return (
     <main className={`gt ${oswald.variable} ${ubuntu.variable} min-h-screen`}>
@@ -72,7 +62,7 @@ export default function Page() {
       />
 
       <ActsStage acts={acts.map(({ id, light }) => ({ id, light }))}>
-        {acts.map((a) => <Act key={a.id} act={a} />)}
+        <StageActs acts={actsOut} scenesByAct={byAct} />
       </ActsStage>
 
       <div className="mx-auto max-w-3xl px-4 pb-32">

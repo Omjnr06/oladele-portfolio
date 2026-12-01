@@ -7,7 +7,7 @@
 //   client | milestone -> Stage only
 // Every scene appears on the Stage under its act.
 //
-// media items: { kind: "image", src, alt }
+// media items: { kind: "image", src, alt, fit? }   fit: "contain" for screenshots/wireframes (no crop)
 //              { kind: "video", poster, loop, full?, caption }   full = Supabase link, plays on press only
 // `more` is the "how it really went" view. Leave it out for quick moments.
 // Media is added once Junior picks it; scenes without media render text only.
@@ -24,7 +24,10 @@ export const scenes = [
   {
     id: "whiteboard-scoping", date: "2026-10-08", act: "scoping", type: "milestone",
     title: "Scoping it on a whiteboard",
-    line: "Sixteen photos of whiteboard turned into a mind map, a roadmap and a 13-slide client deck.",
+    line: "One whiteboard session turned into a mind map, a roadmap and a 13-slide client deck.",
+    media: [
+      { kind: "image", src: "/assets/theatre/img-7655-1920.webp", alt: "Adeline, the co-PM, at a wall of whiteboards covered in the first plan for the system" },
+    ],
     more: {
       body: "After the first client call, a friend and I mapped the whole system on a whiteboard: who logs what, how an item becomes a number, what the client sees. I turned it into draw.io diagrams I could present and edit myself, instead of a built interactive roadmap nobody on the team could maintain.",
     },
@@ -79,7 +82,7 @@ export const scenes = [
   {
     id: "sprint-one", date: "2026-11-19", act: "foundations", type: "team",
     title: "Sprint 1 tickets",
-    line: "Three tickets sized to three skill levels, five hours each.",
+    line: "Three backend tickets sized to three skill levels, and one frontend task split between three devs.",
     cue: "tickets-by-skill",
     more: {
       body: "Each ticket has context, a contract to code against before the backend exists, exact file paths, acceptance criteria, tests, a five-hour time box and three AI rules: never paste secrets, don't let AI invent the API shape, and understand what you ship. I took out the ready-made AI prompts so the devs write the code themselves.",
@@ -89,11 +92,25 @@ export const scenes = [
     id: "first-client-visit", date: "2026-11-18", act: "foundations", type: "client",
     title: "First visit to the Grand",
     line: "The client said it best: progress, not perfection.",
+    media: [
+      { kind: "image", src: "/assets/theatre/dsc01688-1920.webp", alt: "The team in TSI hoodies with two of the Grand's staff, in front of the Grand Theatre stage backdrop" },
+      { kind: "video", poster: "/assets/theatre/c0433-poster.jpg", loop: "/assets/theatre/c0433-loop.mp4", caption: "Walking through the Grand on the tour" },
+      { kind: "image", src: "/assets/theatre/dsc01685-1920.webp", alt: "Team members listening in the Drewlo Lounge" },
+      { kind: "video", poster: "/assets/theatre/c0449-poster.jpg", loop: "/assets/theatre/c0449-loop.mp4", caption: "The Grand's team walking us through how they work" },
+      { kind: "image", src: "/assets/theatre/img-7591-1920.webp", alt: "The team seated around tables in the Drewlo Lounge during the meeting" },
+      { kind: "image", src: "/assets/theatre/img-7589-1920.webp", alt: "The view from the back of the room as the Grand's staff present by the window" },
+    ],
   },
   {
     id: "wireframe-feedback", date: "2026-11-28", act: "foundations", type: "client",
     title: "The client reviews our wireframes",
-    line: "New categories, three user levels, hidden prices and a drafts inbox.",
+    line: "Sixteen pages after three rounds. They asked for new categories, three user levels, hidden prices and a drafts inbox.",
+    media: [
+      { kind: "image", src: "/assets/theatre/main-page-1920.webp", fit: "contain", alt: "Wireframe of the main dashboard: our carbon footprint, a chart, emissions by department and recent activity" },
+      { kind: "image", src: "/assets/theatre/log-new-item-step-1-transportation-1920.webp", fit: "contain", alt: "Wireframe of logging a new item, step one, with Transportation selected" },
+      { kind: "image", src: "/assets/theatre/log-new-item-step-4-1920.webp", fit: "contain", alt: "Wireframe of the last step: an estimated carbon footprint of 90 kg CO2e" },
+      { kind: "image", src: "/assets/theatre/staff-sign-in-1-1920.webp", fit: "contain", alt: "Wireframe of the staff sign-in page over a photo of the Grand's auditorium" },
+    ],
     cue: "never-edit-a-sprint",
     more: {
       body: "The client added Materials, Printing and Utilities as categories, asked for three user levels and groups, wanted prices hidden from most staff, and asked for a \"Your Drafts\" list for anything that comes in by email. I mapped every request to a backend change and moved all of it to sprint 2.",

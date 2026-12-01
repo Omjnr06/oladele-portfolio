@@ -170,6 +170,20 @@ see it in `npm run dev` and on Vercel preview deploys.
    `type` decides which room it also appears in: `moment`, `food`, `timelapse`, `team` → Green
    Room; `build` (needs `booth`) → Booth; `decision` (needs `cue`) → Prompt Book; `client`,
    `milestone` → Stage only.
-4. A new decision? Add a cue to the end of `cues.js` with the next `number`.
-5. `npm run check-content`. It catches broken links between files, missing alt text, future dates,
+4. A new decision? Add it to `cues.js` where it belongs in time. Numbers are automatic (the
+   position in the list), and so is the "decisions made" count on the intermission cards:
+   ```js
+   { id: "short-name", date: "2026-12-09", act: "build", area: "product",
+     call: "The decision, in one line.",
+     why: "Why you made it, in two or three sentences.",
+     quote: "Optional: what you actually said.", scene: "optional-scene-id", booth: "optional (tech only)" },
+   ```
+   `area` is one of tech, product, client, team, money, handoff.
+5. Finished an act? In `acts.js`, set its `status` to `"done"`, the next act's to `"now"`, and
+   give it an `intermission` list of up to 4 real numbers:
+   `{ value: 12, label: "sprints shipped", note: "optional small print" }`. `value` can be a
+   number (it rolls up like a counter), `"decisions"` (counted from the Prompt Book), or short
+   text like `"6–7"`.
+6. Screenshots and wireframes: add `fit: "contain"` to the image so it isn't cropped.
+7. `npm run check-content`. It catches broken links between files, missing alt text, future dates,
    and **blocks client staff names and internal links** (list in `scripts/check-content.mjs`).

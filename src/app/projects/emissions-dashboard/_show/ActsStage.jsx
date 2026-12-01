@@ -48,18 +48,22 @@ function Followspot({ host }) {
 
 export default function ActsStage({ acts, children }) {
   const backdrop = useRef(null);
+  const content = useRef(null);
+  const current = useRef(acts[0].light);
   const [light, setLight] = useState(acts[0].light);
 
+  // Every act and intermission section carries data-light; whichever is mid-screen sets the
+  // lighting preset (CSS opacity crossfades) and cues the lamp sound when it changes.
   useEffect(() => {
-    const els = acts.map((a) => document.getElementById(`act-${a.id}`)).filter(Boolean);
+    const els = content.current?.querySelectorAll("[data-light]") ?? [];
     const io = new IntersectionObserver(
       (entries) => {
         const hit = entries.find((e) => e.isIntersecting);
-        if (hit) {
-          setLight((prev) => {
-            if (prev !== hit.target.dataset.light) play("clunk");
-            return hit.target.dataset.light;
-          });
+        const next = hit?.target.dataset.light;
+        if (next && next !== current.current) {
+          current.current = next;
+          setLight(next);
+          play("clunk");
         }
       },
       { rootMargin: "-45% 0px -45% 0px" },
@@ -75,10 +79,11 @@ export default function ActsStage({ acts, children }) {
         <div className="gt-wash gt-wash-cool" />
         <div className="gt-wash gt-wash-warm" />
         <div className="gt-wash gt-wash-show" />
+        <div className="gt-wash gt-wash-house" />
         <div className="gt-haze" />
         <Followspot host={backdrop} />
       </div>
-      <div className="relative -mt-[100svh]">{children}</div>
+      <div ref={content} className="relative -mt-[100svh]">{children}</div>
     </div>
   );
 }
