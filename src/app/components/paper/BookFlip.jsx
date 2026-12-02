@@ -66,7 +66,8 @@ export default function BookFlip() {
         });
     };
     const onClick = (e) => {
-      if (root.dataset.pack !== "paper" || !document.startViewTransition) return;
+      // Framed (the show inside its Windows window): no page turns; the show hands its links to the window.
+      if (root.dataset.pack !== "paper" || !document.startViewTransition || root.hasAttribute("data-embed")) return;
       if (window.__omjBookFlip) {
         if (e.target.closest?.("a[href]")) {
           e.preventDefault();
@@ -85,7 +86,7 @@ export default function BookFlip() {
     };
     window.__omjBookGo = (href) => {
       const url = new URL(href, location.href);
-      if (!can() || window.__omjBookFlip || url.origin !== location.origin || url.pathname === location.pathname) return false;
+      if (!can() || root.hasAttribute("data-embed") || window.__omjBookFlip || url.origin !== location.origin || url.pathname === location.pathname) return false;
       flip(url);
       return true;
     };

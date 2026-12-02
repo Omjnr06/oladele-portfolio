@@ -308,7 +308,7 @@
   height: 44px;
   border-radius: 999px;
   color: var(--gt-muted);
-  background: rgb(13 10 9 / 0.78);
+  background: rgb(13 10 9 / 0.92);
   border: 1px solid var(--gt-line);
   transition: color 160ms ease-out, border-color 160ms ease-out, transform 120ms var(--gt-ease);
 }
@@ -429,7 +429,7 @@
   padding: 0 16px;
   border-radius: 4px;
   color: var(--gt-text);
-  background: rgb(13 10 9 / 0.6);
+  background: rgb(13 10 9 / 0.92); /* near solid: headings scroll under these */
   border: 1px solid var(--gt-line);
   transition: border-color 160ms ease-out, color 160ms ease-out;
 }
@@ -457,7 +457,12 @@
   .gt-latest { display: none; } /* phones: the pitch wraps long, and the Stage covers the latest scene */
   .gt-marquee { padding: 24px; }
   .gt-top-long { display: none; }
-  .gt-top { padding: 12px; font-size: 12px; }
+  .gt-top {
+    padding: 12px 12px 20px;
+    font-size: 12px;
+    /* phones: a soft fade, so headings scrolling up pass under the bar, not between its buttons */
+    background: linear-gradient(var(--gt-bg) 55%, rgb(13 10 9 / 0));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1111,6 +1116,11 @@
   padding: 0 16px 96px;
 }
 @media (min-width: 640px) { .gt-pegwall-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) {
+  /* one column: a smaller tilt and wider gutters, so no corner is clipped by the screen edge */
+  .gt-pegwall-stack { padding-inline: 24px; }
+  .gt-pegwall-stack .gt-polaroid { rotate: calc(var(--tilt, 0deg) * 0.5); }
+}
 .gt-pegwall-pan {
   display: flex;
   align-items: center;

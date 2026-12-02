@@ -74,7 +74,7 @@ function geometry(app, count) {
 
 function makeWin(app, kind, count) {
   const g = geometry({ ...app, kind }, count);
-  return { ...app, kind, ...g, z: ++zTop, min: false, closed: false, prev: null };
+  return { ...app, kind, ...g, max: Boolean(app.startMax) || g.max, z: ++zTop, min: false, closed: false, prev: null };
 }
 
 function readIcons() {

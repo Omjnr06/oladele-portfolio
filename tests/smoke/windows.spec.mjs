@@ -623,3 +623,26 @@ test("grind in windows: public view hides top companies, owner signs in and trac
   await expect(g.locator(".ga-stats")).toContainText("Interviewing1");
   await expect(g.locator(".wa-status")).toContainText("2 applications, 2 active");
 });
+
+test("the Grand Theatre show opens as itself, maximised, with the formal write-up a tab away", async ({ page }, info) => {
+  desktopOnly(info);
+  const study = caseStudies.find((c) => c.slug === "emissions-dashboard");
+  await ready(page, "/projects/emissions-dashboard");
+  const w = win(page, study.title);
+  await expect(w).toHaveAttribute("data-max", "");
+  const show = page.frameLocator(`.win[aria-label="${study.title}"] iframe`);
+  // Inside the frame the site has no theme of its own: no second desktop.
+  await expect(show.locator("html")).toHaveAttribute("data-embed", "");
+  await expect(show.locator("html")).toHaveAttribute("data-pack", "paper");
+  await expect(show.locator(".win-taskbar")).toHaveCount(0);
+  await expect(show.locator("#decisions")).toBeAttached();
+  // The show's own link to the formal case study switches the tab instead of loading in the frame.
+  await show.locator(".gt-top a[href$='/case-study']").click();
+  await expect(w.getByRole("button", { name: "Formal case study" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/\/projects\/emissions-dashboard\/case-study$/);
+  await w.getByRole("button", { name: "The show" }).click();
+  await expect(page).toHaveURL(/\/projects\/emissions-dashboard$/);
+  // ...and "Back to projects" opens the Projects window on the desktop.
+  await show.locator(".gt-top a[href='/projects']").click();
+  await expect(win(page, "Projects")).toHaveAttribute("data-focused", "");
+});

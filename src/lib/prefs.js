@@ -51,8 +51,19 @@ function readSaved() {
   }
 }
 
+// Framed (the Grand Theatre show inside its Windows window): no theme of its own, or the desktop
+// would boot again inside the window.
+function framed() {
+  try {
+    return window.top !== window.self;
+  } catch {
+    return true;
+  }
+}
+
 function compute() {
   const saved = readSaved();
+  if (framed()) return { ...saved, ...DEFAULT_THEME, override: true };
   const override = parseThemeParam(read("sessionStorage", OVERRIDE_KEY));
   return override ? { ...saved, ...override, override: true } : { ...saved, override: false };
 }

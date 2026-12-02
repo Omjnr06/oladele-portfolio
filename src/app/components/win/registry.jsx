@@ -11,6 +11,7 @@ const Contact = lazy(() => import("./apps/ContactApp"));
 const About = lazy(() => import("./apps/AboutApp"));
 const Personalize = lazy(() => import("./apps/PersonalizeApp"));
 const CaseStudy = lazy(() => import("./apps/CaseStudyApp"));
+const Theatre = lazy(() => import("./apps/TheatreApp"));
 const Recruiter = lazy(() => import("./apps/RecruiterApp"));
 const Notepad = lazy(() => import("./apps/NotepadApp"));
 const TaskManager = lazy(() => import("./apps/TaskManagerApp"));
@@ -27,6 +28,7 @@ const NATIVE = new Set(["resume", "projects", "gallery", "contact", "home", "per
 export const hasNative = (id) => id.startsWith("case-") || NATIVE.has(id);
 
 export function AppView({ win, open, fallback }) {
+  if (win.theatre) return <Theatre win={win} open={open} />;
   if (win.id.startsWith("case-")) return <CaseStudy win={win} open={open} />;
   switch (win.id) {
     case "resume":

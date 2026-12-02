@@ -213,7 +213,8 @@ test.describe("grand theatre preview", () => {
     await page.goto(STUDY);
     await expect(page.getByRole("heading", { level: 1, name: "Grand Theatre Emissions Dashboard" })).toBeVisible();
     await page.goto(SHOW);
-    await page.getByRole("link", { name: "Read the formal case study" }).click();
+    // The top bar's link (the Curtain Call has the same one, further down).
+    await page.locator(".gt-top").getByRole("link", { name: "Read the formal case study" }).click();
     await expect(page).toHaveURL(new RegExp(`${STUDY}$`));
     expect(errors).toEqual([]);
   });
