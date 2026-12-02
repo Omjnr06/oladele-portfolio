@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { m as motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
 import { Dust, Ticket } from "./Extras";
+import DepthHouse from "./DepthHouse";
 import { play } from "./sound";
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
@@ -12,7 +13,8 @@ const subscribeMotion = (cb) => {
 };
 
 // Lobby -> doors open -> house lights down -> curtain rises -> followspot strikes -> the quote
-// -> camera pushes through three depth plates into the arch. One sticky viewport, scrubbed by
+// -> camera pushes into the arch through the house in depth (DepthHouse; three flat plates if
+// WebGL isn't there). One sticky viewport, scrubbed by
 // scroll through a spring (the camera has weight). Transform + opacity only.
 
 // 1920 is the ceiling: 2880 px plates made the GPU stall uploading them (measured), and the
@@ -139,7 +141,12 @@ export default function Intro({ show, latest, nowPlaying }) {
   const lobbyY = useTransform(p, [0, 0.12, 1], [0, -80, -80]);
   const doorL = useTransform(p, [0, 0.06, 0.3, 1], ["0%", "0%", "-52%", "-52%"]);
   const doorR = useTransform(p, [0, 0.06, 0.3, 1], ["0%", "0%", "52%", "52%"]);
-  // Three plates, three speeds: the front rows rush past, the walls slide out, the arch holds.
+  // The camera's travel toward the stage, for the depth view: settle as the doors open, hold for
+  // the curtain, push into the arch.
+  const travel = useTransform(p, [0, 0.06, 0.32, 0.7, 0.95, 1], [0.17, 0.17, 0, 0, 1, 1]);
+  const [flat, setFlat] = useState(false);
+  const goFlat = useCallback(() => setFlat(true), []);
+  // Fallback: three plates, three speeds: the front rows rush past, the walls slide out, the arch holds.
   const backScale = useTransform(p, [0, 0.06, 0.32, 0.7, 0.95, 1], [1.14, 1.14, 1, 1, 3.1, 3.1]);
   const midScale = useTransform(p, [0, 0.06, 0.32, 0.7, 0.95, 1], [1.22, 1.22, 1, 1, 3.7, 3.7]);
   const foreScale = useTransform(p, [0, 0.06, 0.32, 0.7, 0.95, 1], [1.34, 1.34, 1, 1, 5, 5]);
@@ -216,26 +223,36 @@ export default function Intro({ show, latest, nowPlaying }) {
       <span id="stage" className="absolute left-0 top-[42%]" aria-hidden />
       <div className="sticky top-0 h-svh overflow-hidden">
         <motion.div className="absolute inset-0" style={{ opacity: setOpacity }}>
-          {/* back plate: the arch, the opening and our curtain */}
-          <motion.div className="gt-set" style={{ scale: backScale }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img alt="The Grand Theatre's proscenium arch seen from the balcony" {...img("plate-back")} decoding="async" />
-            <div className="gt-opening">
-              <Curtain progress={curtain} />
-            </div>
-          </motion.div>
-          {/* mid plate: walls, boxes, lower balcony */}
-          <motion.div className="gt-set" style={{ scale: midScale }} aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img alt="" {...img("plate-mid")} decoding="async" />
-          </motion.div>
-          {/* fore plate: the front rows */}
-          <motion.div className="gt-set" style={{ scale: foreScale, y: foreY }} aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img alt="" {...img("plate-fore")} decoding="async" className="gt-fore" />
-            {/* the empty front rows fall into shadow, so the stage reads far away */}
-            <span className="gt-front-fade" />
-          </motion.div>
+          {flat ? (
+            <>
+              {/* back plate: the arch, the opening and our curtain */}
+              <motion.div className="gt-set" style={{ scale: backScale }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img alt="The Grand Theatre's proscenium arch seen from the balcony" {...img("plate-back")} decoding="async" />
+                <div className="gt-opening">
+                  <Curtain progress={curtain} />
+                </div>
+              </motion.div>
+              {/* mid plate: walls, boxes, lower balcony */}
+              <motion.div className="gt-set" style={{ scale: midScale }} aria-hidden>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img alt="" {...img("plate-mid")} decoding="async" />
+              </motion.div>
+              {/* fore plate: the front rows */}
+              <motion.div className="gt-set" style={{ scale: foreScale, y: foreY }} aria-hidden>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img alt="" {...img("plate-fore")} decoding="async" className="gt-fore" />
+                {/* the empty front rows fall into shadow, so the stage reads far away */}
+                <span className="gt-front-fade" />
+              </motion.div>
+            </>
+          ) : (
+            <DepthHouse travel={travel} onFail={goFlat}>
+              <div className="gt-opening">
+                <Curtain progress={curtain} />
+              </div>
+            </DepthHouse>
+          )}
           {/* house lights down: darkens the room, leaves a pool on the stage */}
           <motion.div className="gt-house" style={{ opacity: houseDark }} aria-hidden />
         </motion.div>
