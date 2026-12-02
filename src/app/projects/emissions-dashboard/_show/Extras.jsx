@@ -3,8 +3,8 @@ import { useEffect, useRef } from "react";
 import { m as motion, useTransform } from "framer-motion";
 import Masks from "./Masks";
 
-// Small set pieces for the intro: the ticket you tear at the door, the audience in front of you,
-// and the dust drifting through the followspot.
+// Small set pieces for the intro: the ticket you tear at the door and the dust drifting through
+// the followspot. (The house is empty on purpose: the show hasn't opened yet.)
 
 // ---------- The ticket. Scrolling tears the stub off along the perforation.
 export function Ticket({ progress, title, act, date }) {
@@ -31,50 +31,6 @@ export function Ticket({ progress, title, act, date }) {
       </div>
       <motion.p className="gt-small gt-hint-text mt-3 text-center" style={{ opacity: hint }}>Scroll to tear your ticket</motion.p>
     </div>
-  );
-}
-
-// ---------- The audience: two rows of head-and-shoulder silhouettes, generated once from a
-// fixed seed so the server and client draw the same crowd.
-function people() {
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const rows = [
-    { y: 64, scale: 0.72, gap: 92, jitter: 24 },
-    { y: 100, scale: 1, gap: 120, jitter: 30 },
-  ];
-  const out = [];
-  rows.forEach((row, r) => {
-    for (let x = -40 + rnd() * 40; x < 1640; x += row.gap * (0.85 + rnd() * 0.3)) {
-      const s = row.scale * (0.88 + rnd() * 0.24);
-      out.push({ x: x + (rnd() - 0.5) * row.jitter, y: row.y + rnd() * 8, s, r, hair: rnd() > 0.55 });
-    }
-  });
-  return out;
-}
-const CROWD = people();
-
-export function Audience({ scale, y }) {
-  return (
-    <motion.div className="gt-audience" style={{ scale, y }} aria-hidden>
-      <svg viewBox="0 0 1600 200" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
-        <defs>
-          <linearGradient id="gt-crowd-rim" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#2a1d17" />
-            <stop offset="0.25" stopColor="#0b0706" />
-            <stop offset="1" stopColor="#050303" />
-          </linearGradient>
-        </defs>
-        {CROWD.map((p, i) => (
-          <g key={i} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(${p.s.toFixed(3)})`}>
-            <g fill="url(#gt-crowd-rim)">
-              <path d="M-62 140 C-60 82 -40 62 0 60 C40 62 60 82 62 140 Z" />
-              <ellipse cx="0" cy="22" rx={p.hair ? 27 : 23} ry={p.hair ? 31 : 28} />
-            </g>
-          </g>
-        ))}
-      </svg>
-    </motion.div>
   );
 }
 

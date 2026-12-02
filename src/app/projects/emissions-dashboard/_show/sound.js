@@ -3,8 +3,6 @@
 // license. Muted by default. The AudioContext is only created when the visitor turns sound on
 // (a user gesture), and nothing plays under automation.
 //
-//   murmur  - a crowd hum (band-passed noise with a slow wobble); its level follows the house
-//             lights, so it hushes as they go down
 //   curtain - a soft cloth sweep (filtered noise swelling and falling)
 //   clunk   - a lamp striking (a low thump with a short click on top)
 //   tick    - a quiet tick for room changes
@@ -14,7 +12,6 @@ const KEY = "gt-sound";
 const listeners = new Set();
 let ctx = null;
 let master = null;
-let murmurGain = null;
 let noiseBuffer = null;
 let on = false;
 
@@ -58,27 +55,6 @@ function start() {
   master = ctx.createGain();
   master.gain.value = 0.9;
   master.connect(ctx.destination);
-
-  // murmur: looping noise -> band-pass -> slow random-ish wobble -> level
-  const src = ctx.createBufferSource();
-  src.buffer = noise();
-  src.loop = true;
-  const band = ctx.createBiquadFilter();
-  band.type = "bandpass";
-  band.frequency.value = 700; // voices sit here, and small speakers can play it
-  band.Q.value = 0.5;
-  const wobble = ctx.createGain();
-  wobble.gain.value = 0.8;
-  const lfo = ctx.createOscillator();
-  lfo.frequency.value = 0.23;
-  const lfoDepth = ctx.createGain();
-  lfoDepth.gain.value = 0.25;
-  lfo.connect(lfoDepth).connect(wobble.gain);
-  murmurGain = ctx.createGain();
-  murmurGain.gain.value = 0;
-  src.connect(band).connect(wobble).connect(murmurGain).connect(master);
-  src.start();
-  lfo.start();
 }
 
 export function setSound(next) {
@@ -91,8 +67,6 @@ export function setSound(next) {
     start();
     ctx.resume();
     master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.1);
-    applied = -1;
-    applyMurmur();
     play("tick"); // so you know sound is on
   } else if (ctx) {
     master.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
@@ -109,18 +83,6 @@ export function restoreSound() {
     ["pointerdown", "keydown"].forEach((e) => removeEventListener(e, go));
   };
   ["pointerdown", "keydown"].forEach((e) => addEventListener(e, go, { once: true }));
-}
-
-let wanted = 0.5; // the murmur level the page currently asks for (kept even while muted)
-let applied = -1;
-function applyMurmur() {
-  if (!on || !ctx || Math.abs(wanted - applied) < 0.01) return;
-  applied = wanted;
-  murmurGain.gain.setTargetAtTime(wanted * 0.55, ctx.currentTime, 0.25);
-}
-export function setMurmur(level) {
-  wanted = level;
-  applyMurmur();
 }
 
 function burst({ dur, from, to, q = 0.8, gain = 0.3, attack = 0.2 }) {

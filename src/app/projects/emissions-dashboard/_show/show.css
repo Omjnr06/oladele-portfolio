@@ -345,15 +345,13 @@
 }
 .gt-ticket-stub .gt-display { writing-mode: vertical-rl; }
 
-/* ---------- The audience. Static on purpose: per-head animation inside a big scaled SVG made
-   the browser repaint a full-width layer every frame (halved the frame rate, measured). */
-.gt-audience {
+/* The empty house: the front rows fall into shadow (part of the fore plate, so it moves with it). */
+.gt-front-fade {
   position: absolute;
   inset: auto 0 0 0;
-  height: 26svh;
-  transform-origin: 50% 100%;
+  height: 30%;
+  background: linear-gradient(rgb(13 10 9 / 0), rgb(13 10 9 / 0.55) 55%, rgb(13 10 9 / 0.85));
   pointer-events: none;
-  will-change: transform;
 }
 
 .gt-dust {

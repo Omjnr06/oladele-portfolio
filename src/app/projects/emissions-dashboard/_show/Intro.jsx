@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { m as motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
-import { Audience, Dust, Ticket } from "./Extras";
-import { play, setMurmur } from "./sound";
+import { Dust, Ticket } from "./Extras";
+import { play } from "./sound";
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
 const subscribeMotion = (cb) => {
@@ -155,9 +155,6 @@ export default function Intro({ show, latest, nowPlaying }) {
   // while you're idle in the lobby instead of in the middle of the first scroll (measured).
   const doorsVis = useTransform(p, (v) => (v > 0.31 ? "hidden" : "visible"));
   const lobbyVis = useTransform(p, (v) => (v > 0.11 ? "hidden" : "visible"));
-  // the audience sits closest to you: biggest dolly, rushes off the bottom first on the push
-  const crowdScale = useTransform(p, [0, 0.06, 0.32, 0.7, 0.9, 1], [1.45, 1.45, 1, 1, 2.2, 2.2]);
-  const crowdY = useTransform(p, [0, 0.06, 0.32, 0.7, 0.84, 1], ["12%", "12%", "0%", "0%", "170%", "170%"]);
 
   // The followspot strikes once the curtain is up (time-based, so it snaps like a real lamp).
   // Also drives the sound cues.
@@ -170,8 +167,6 @@ export default function Intro({ show, latest, nowPlaying }) {
       curtainCued.current = true;
       play("curtain");
     } else if (v < 0.4) curtainCued.current = false;
-    // the crowd murmurs in the lit house and hushes as the lights go down
-    setMurmur(v < 0.02 ? 0.5 : v < 0.32 ? 1 : v < 0.46 ? 1 - (v - 0.32) / 0.14 : 0);
   });
 
   // Decode the house photos up front so the first frame they're drawn never waits on a decode.
@@ -238,8 +233,9 @@ export default function Intro({ show, latest, nowPlaying }) {
           <motion.div className="gt-set" style={{ scale: foreScale, y: foreY }} aria-hidden>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img alt="" {...img("plate-fore")} decoding="async" className="gt-fore" />
+            {/* the empty front rows fall into shadow, so the stage reads far away */}
+            <span className="gt-front-fade" />
           </motion.div>
-          <Audience scale={crowdScale} y={crowdY} />
           {/* house lights down: darkens the room, leaves a pool on the stage */}
           <motion.div className="gt-house" style={{ opacity: houseDark }} aria-hidden />
         </motion.div>
