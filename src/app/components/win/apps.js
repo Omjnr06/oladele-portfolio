@@ -1,4 +1,5 @@
 import { caseStudies } from "@/content/caseStudies";
+import { show } from "@/content/grandTheatre/show.js";
 
 export const APPS = {
   resume: { title: "Resume", icon: "doc", path: "/resume", size: [940, 760] },
@@ -47,7 +48,16 @@ export const HOT = {
   spotify: "#1db954",
 };
 
-export const STUDIES = caseStudies.map((c) => ({ id: `case-${c.slug}`, title: c.title, icon: "doc", path: `/projects/${c.slug}`, size: [1040, 760] }));
+// The Grand Theatre show opens as itself (TheatreApp), maximised, with its formal write-up a tab away.
+const isShow = (slug) => show.published && slug === show.slug;
+export const STUDIES = caseStudies.map((c) => ({
+  id: `case-${c.slug}`,
+  title: c.title,
+  icon: "doc",
+  path: `/projects/${c.slug}`,
+  size: [1040, 760],
+  ...(isShow(c.slug) ? { theatre: true, startMax: true } : {}),
+}));
 
 const titleCase = (slug) => slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -57,7 +67,7 @@ export function appFor(href) {
   const q = url.searchParams.get("app");
   if (path === "/" && q && APPS[q]) return { id: q, ...APPS[q], url: APPS[q].path };
   if (path === "/projects") return { id: "projects", ...APPS.projects, url: APPS.projects.path };
-  const study = STUDIES.find((s) => s.path === path);
+  const study = STUDIES.find((s) => s.path === path || (s.theatre && `${s.path}/case-study` === path));
   if (study) return { ...study, url: path };
   const hit = Object.entries(APPS).find(([, a]) => a.path === path);
   if (hit) return { id: hit[0], ...hit[1], url: path };

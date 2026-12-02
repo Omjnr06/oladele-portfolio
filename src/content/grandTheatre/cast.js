@@ -7,11 +7,11 @@ export const cast = [
   { id: "oladele", name: "Oladele Magbadelo", role: "Product manager" },
   { id: "adeline", name: "Adeline Lue Sang", role: "Product manager" },
   { id: "ali", name: "Ali El-Rafih", role: "Developer", review: "Aight" },
-  { id: "ethan", name: "Ethan Ung", role: "Developer" },
-  { id: "neye", name: "Neye Awani", role: "Developer" },
-  { id: "cerella", name: "Cerella Pu", role: "Developer" },
+  { id: "ethan", name: "Ethan Ung", role: "Developer", review: "Good project, great company" },
+  { id: "neye", name: "Neye Awani", role: "Developer", review: "Very nice" }, // said in a Spanish accent
+  { id: "cerella", name: "Cerella Pu", role: "Developer", review: "Super freaking lit" },
   { id: "elliot", name: "Elliot Chia", role: "Developer", review: "Practical and cool learning experience" },
-  { id: "wanyi", name: "Wanyi Chen", role: "Developer" },
+  { id: "wanyi", name: "Wanyi Chen", role: "Developer", review: "What's the word for learning a lot?" },
 ];
 
 export const thanks = ["The Grand Theatre", "Tech for Social Impact, Western University"];
