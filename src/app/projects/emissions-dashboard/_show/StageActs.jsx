@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { fontVars } from "./fonts";
 import { createPortal } from "react-dom";
 import { AnimatePresence, m as motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
 import { useReducedPref } from "./motionPref";
@@ -41,11 +42,11 @@ function ActTitle({ act }) {
     <header ref={ref} className="mx-auto w-full max-w-5xl px-4 pb-16 pt-[18svh]">
       <p className={`gt-kicker ${act.status === "now" ? "gt-status-now" : ""}`}>{statusOf(act)}, {act.dates}</p>
       <h2 className="gt-display relative mt-4 text-[clamp(3rem,10vw,7rem)] font-semibold">
-        <span className="gt-act-dim">
+        <span className="gt-act-dim" aria-hidden>
           <span className="block text-[0.45em] tracking-[0.06em]">Act {act.number}</span>
           {act.title}
         </span>
-        <span className="gt-act-lit" data-lit={lit || reduced ? "" : undefined} aria-hidden>
+        <span className="gt-act-lit" data-lit={lit || reduced ? "" : undefined}>
           <span className="block text-[0.45em] tracking-[0.06em]">Act {act.number}</span>
           {act.title}
         </span>
@@ -137,7 +138,9 @@ function sceneKeys(i, n) {
   if (!first) { at.push(a + 0.04 * step, a + 0.16 * step); o.push(0, 1); y.push(10, 0); }
   if (!last) { at.push(d - 0.16 * step, d - 0.04 * step); o.push(1, 0); y.push(0, 0); }
   at.push(1); o.push(last ? 1 : 0); y.push(0);
-  return { at, o, y, lo: first ? -1 : a + 0.04 * step, hi: last ? 2 : d - 0.04 * step };
+  // Rendered (but transparent) from a third of a scene early, so its first raster happens while
+  // it's still dark rather than on the frame the lights come up (a ~30-60 ms GPU stall, measured).
+  return { at, o, y, lo: first ? -1 : a - 0.33 * step, hi: last ? 2 : d - 0.04 * step };
 }
 
 function StageScene({ scene, i, n, progress, active, upNext, onOpen }) {
@@ -203,11 +206,11 @@ function RunHead({ act, scenes, active, run, onJump }) {
     <header className="gt-run-head">
       <p className={`gt-kicker ${act.status === "now" ? "gt-status-now" : ""}`}>{statusOf(act)}, {act.dates}</p>
       <h2 className="gt-display gt-run-title relative font-semibold">
-        <span className="gt-act-dim">
+        <span className="gt-act-dim" aria-hidden>
           <span className="gt-run-num">Act {act.number}</span>
           {act.title}
         </span>
-        <span className="gt-act-lit" data-lit={lit || reduced ? "" : undefined} aria-hidden>
+        <span className="gt-act-lit" data-lit={lit || reduced ? "" : undefined}>
           <span className="gt-run-num">Act {act.number}</span>
           {act.title}
         </span>
@@ -307,7 +310,8 @@ function Odometer({ value, run }) {
   if (typeof value !== "number") return <span>{value}</span>;
   const digits = String(value).split("");
   return (
-    <span className="gt-odo" aria-label={String(value)}>
+    <span className="gt-odo">
+      <span className="sr-only">{value}</span>
       {digits.map((d, i) => (
         <span key={i} className="gt-odo-col" aria-hidden>
           <span className="gt-odo-reel" style={{ translate: `0 ${run ? -Number(d) * 10 : 0}%`, transitionDelay: `${(digits.length - 1 - i) * 90}ms` }}>
@@ -372,7 +376,7 @@ function SceneSheet({ scene, onClose, total }) {
   }, [scene, onClose]);
   if (!mounted) return null;
   return createPortal(
-    <div className="gt">
+    <div className={`gt ${fontVars}`}>
       <AnimatePresence>
         {scene && (
           <>

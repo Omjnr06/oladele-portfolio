@@ -16,21 +16,35 @@ const subWide = (cb) => {
 const srcSet = (src) => [640, 1280, 1920].map((w) => `${src.replace("-1920.webp", `-${w}.webp`)} ${w}w`).join(", ");
 const TILTS = [-2.2, 1.6, -1.1, 2.4, -1.8, 1.2]; // fixed, so server and client agree
 
+// Starting a clip spins up the video decoder (a one-off ~80 ms GPU stall, measured), so a clip
+// only starts once it's on screen AND the scrolling has paused: the stall lands while you look,
+// never mid-scroll. After that it plays while on screen and pauses when it leaves.
 function Clip({ item }) {
   const ref = useRef(null);
   const [near, setNear] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    let seen = false;
+    let timer = 0;
+    const settle = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => seen && setNear(true), 220);
+    };
     const io = new IntersectionObserver(([e]) => {
-      // First time near: setting src + autoPlay starts it. After that, play/pause as it comes and goes.
-      if (e.isIntersecting) {
-        setNear(true);
+      seen = e.isIntersecting;
+      if (seen) {
         if (el.currentSrc) el.play?.().catch(() => {});
+        else settle();
       } else el.pause?.();
     }, { rootMargin: "0px 200px" });
     io.observe(el);
-    return () => io.disconnect();
+    addEventListener("scroll", settle, { passive: true });
+    return () => {
+      io.disconnect();
+      clearTimeout(timer);
+      removeEventListener("scroll", settle);
+    };
   }, []);
   return (
     <video
