@@ -254,9 +254,17 @@
   background: radial-gradient(90% 60% at 50% 100%, #1a1210 0%, var(--gt-bg) 70%);
 }
 .gt-wash {
+  /* Drawn at a quarter size and scaled up 4x: the gradients are soft, so it looks the same, and
+     each wash costs 1/16 of the drawing when its crossfade starts. Kept as small standing layers. */
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 25%;
+  height: 25%;
+  transform-origin: 0 0;
+  scale: 4;
   opacity: 0;
+  will-change: opacity;
   transition: opacity 900ms var(--gt-ease);
 }
 .gt-wash-work { background: radial-gradient(80% 70% at 50% 0%, rgb(236 226 206 / 0.12), transparent 70%); }
@@ -487,6 +495,9 @@
   transition: clip-path 1100ms cubic-bezier(0.22, 1, 0.36, 1) 150ms;
 }
 .gt-act-lit[data-lit] { clip-path: inset(0 0 0 0); }
+/* once the sweep has finished, the dim copy underneath is gone too (nothing left to read twice) */
+.gt-act-dim { transition: visibility 0s 1300ms; }
+h2:has(> .gt-act-lit[data-lit]) > .gt-act-dim { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .gt-act-lit { transition: none; } }
 
 /* A scene on its mark. Each one sits at a fixed place on the stage (--place × --gt-stage-shift,
@@ -547,7 +558,7 @@
   padding: 24px;
   background: var(--gt-surface);
   border: 1px solid var(--gt-line);
-  box-shadow: 0 24px 64px -24px rgb(0 0 0 / 0.7);
+  box-shadow: 0 16px 32px -16px rgb(0 0 0 / 0.7); /* a small blur: big blurred shadows are slow to draw */
 }
 .gt-panel-media { max-width: none; }
 @media (min-width: 768px) {
@@ -1150,6 +1161,8 @@
   color: #2a1c16;
   rotate: var(--tilt, 0deg);
   box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.75);
+  /* own layer: drawn once upright, tilted by the GPU (raster of tilted photos was a ~50 ms stall) */
+  will-change: transform;
   transition: rotate 220ms var(--gt-ease), translate 220ms var(--gt-ease);
 }
 .gt-polaroid:hover { rotate: 0deg; translate: 0 -4px; }
@@ -1284,7 +1297,7 @@
 .gt-setlist-item:active { transform: scale(0.97); }
 .gt-setlist-item[aria-current="step"] { color: var(--gt-text); border-color: var(--gt-red); }
 .gt-setlist-n { font-family: var(--font-geist-mono), monospace; font-size: 11px; letter-spacing: 0.06em; }
-.gt-setlist-item[aria-current="step"] .gt-setlist-n { color: var(--gt-red); }
+.gt-setlist-item[aria-current="step"] .gt-setlist-n { color: var(--gt-red-text); }
 .gt-setlist-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .gt-run-stage { position: relative; flex: 1; min-height: 0; }
 .gt-run .gt-scene-wrap { padding: 12px 12px 0; }

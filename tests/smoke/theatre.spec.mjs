@@ -67,7 +67,7 @@ test.describe("grand theatre preview", () => {
     await page.goto(SHOW);
     for (const a of acts.filter((x) => x.status === "done" && x.intermission)) await expect(page.locator(`#intermission-${a.id}`)).toBeAttached();
     const last = acts.filter((x) => x.status === "done" && x.intermission?.some((s) => s.value === "decisions")).at(-1);
-    if (last) await expect(page.locator(`#intermission-${last.id} [aria-label="${cues.length}"]`)).toBeAttached();
+    if (last) await expect(page.locator(`#intermission-${last.id} .gt-odo .sr-only`, { hasText: new RegExp(`^${cues.length}$`) })).toBeAttached();
     expect(mp4, "no video on load").toEqual([]);
   });
 

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { fontVars } from "./fonts";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
@@ -86,11 +87,11 @@ export default function RoomNav({ rooms, studyHref }) {
 
   if (!mounted) return null;
   return createPortal(
-    <div className="gt">
-      <div className="gt-top">
+    <div className={`gt ${fontVars}`}>
+      <nav className="gt-top" aria-label="Leave the show">
         <Link href="/projects">Back to projects</Link>
         <Link href={studyHref} aria-label="Read the formal case study"><span className="gt-top-long">Read the formal case study</span><span className="gt-top-short">Formal case study</span></Link>
-      </div>
+      </nav>
       <button type="button" className="gt-sound" aria-pressed={sound} onClick={() => setSound(!sound)} title={sound ? "Turn sound off" : "Turn sound on"}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M11 5 6 9H3v6h3l5 4V5z" />
