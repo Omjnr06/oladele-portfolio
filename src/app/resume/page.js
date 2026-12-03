@@ -76,7 +76,7 @@ export default function ResumePage() {
             </div>
 
             <div id="skills" className="scroll-mt-24">
-              <div className="flex items-center gap-4 mb-4">
+              <div data-rule-text className="flex items-center gap-4 mb-4 paper:mb-0">
                 <span className="font-mono text-[11px] text-muted paper:font-hand paper:text-[32px] paper:leading-none paper:text-accent-2 paper:underline paper:decoration-2 paper:underline-offset-[6px]">
                   <span className="paper:hidden">SKILLS</span>
                   <span className="hidden paper:inline">Skills</span>
@@ -106,17 +106,17 @@ export default function ResumePage() {
 
           <div className="w-full lg:w-[70%] lg:pl-10 lg:border-l border-bright/5 space-y-12 pb-12">
             <div>
-              <MarginNote id="resume" className="mb-3 rotate-[-2deg]" />
+              <MarginNote id="resume" className="mb-3 paper:mb-0" />
               <Heading>Experience</Heading>
               <div className="space-y-8 relative border-l border-bright/10 ml-1 paper:border-accent-2/30">
                 {experience.map((exp) => (
                   <div key={exp.id} id={exp.id} data-rule-lead className="group relative pl-8 scroll-mt-24">
                     <Node />
-                    <div className="mb-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+                    <div className="mb-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 paper:mb-0 paper:gap-0">
                       <h3 className="text-lg font-bold text-bright tracking-tight">{exp.role}</h3>
-                      <span className="font-mono text-[11px] text-muted whitespace-nowrap">{exp.date}</span>
+                      <span data-rule-text className="font-mono text-[11px] text-muted whitespace-nowrap">{exp.date}</span>
                     </div>
-                    <div className="font-mono text-xs text-accent mb-3 paper:mb-0">
+                    <div data-rule-text className="font-mono text-xs text-accent mb-3 paper:mb-0">
                       <CompanyLogo src={exp.logo} className="mr-2 h-4 align-[-4px]" />
                       {exp.company} {"//"} {exp.location}
                     </div>
@@ -132,11 +132,11 @@ export default function ResumePage() {
                 {resumeProjects.map((prj) => (
                   <div key={prj.id} id={prj.id} data-rule-lead className="relative pl-8 scroll-mt-24">
                     <Node />
-                    <div className="mb-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+                    <div className="mb-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 paper:mb-0 paper:gap-0">
                       <h3 className="text-lg font-bold text-bright tracking-tight">{prj.title}</h3>
-                      <span className="font-mono text-[11px] text-muted whitespace-nowrap">{prj.date}</span>
+                      <span data-rule-text className="font-mono text-[11px] text-muted whitespace-nowrap">{prj.date}</span>
                     </div>
-                    <div className="font-mono text-[11px] text-muted mb-3 flex flex-wrap gap-2">STACK: <span className="text-accent-2">{prj.stack}</span></div>
+                    <div data-rule-text className="font-mono text-[11px] text-muted mb-3 flex flex-wrap gap-x-2 paper:mb-0">STACK: <span className="text-accent-2">{prj.stack}</span></div>
                     <Points points={prj.points} />
                   </div>
                 ))}
@@ -149,11 +149,11 @@ export default function ResumePage() {
                 {education.map((edu) => (
                   <div key={edu.id} id={edu.id} data-rule-lead className="relative pl-8 scroll-mt-24">
                     <Node hover="accent-2" />
-                    <div className="mb-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+                    <div className="mb-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 paper:mb-0 paper:gap-0">
                       <h3 className="text-lg font-bold text-bright tracking-tight">{edu.degree}</h3>
-                      <span className="font-mono text-[11px] text-muted whitespace-nowrap">{edu.date}</span>
+                      <span data-rule-text className="font-mono text-[11px] text-muted whitespace-nowrap">{edu.date}</span>
                     </div>
-                    <div className="font-mono text-xs text-accent-2 mb-2">{edu.school}</div>
+                    <div data-rule-text className="font-mono text-xs text-accent-2 mb-2 paper:mb-0">{edu.school}</div>
                     <p className="text-bright/75 leading-relaxed text-sm">{edu.details}</p>
                   </div>
                 ))}

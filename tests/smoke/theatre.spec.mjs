@@ -212,6 +212,11 @@ test.describe("grand theatre preview", () => {
     const errors = watchErrors(page);
     await page.goto(STUDY);
     await expect(page.getByRole("heading", { level: 1, name: "Grand Theatre Emissions Dashboard" })).toBeVisible();
+    // ...and a way back to the show, in the same tab
+    const back = page.getByRole("link", { name: "Watch the show" });
+    await expect(back).not.toHaveAttribute("target", "_blank");
+    await back.click();
+    await expect(page).toHaveURL(new RegExp(`${SHOW}$`));
     await page.goto(SHOW);
     // The top bar's link (the Curtain Call has the same one, further down).
     await page.locator(".gt-top").getByRole("link", { name: "Read the formal case study" }).click();

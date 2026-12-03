@@ -570,6 +570,12 @@ html[data-boot-open]::view-transition-old(nb-cover) {
   line-height: round(up, 1.05em, 32px);
 }
 
+/* Labels, links and rows marked data-rule-text sit on the rules too (RuleSnap lines up their first
+   baseline; one rule per line keeps any wrapped lines on the rules below it). */
+[data-pack="paper"] :is(.paper-page, .paper-card) :is([data-rule-text], [data-rule-text] :not(svg, svg *)):not(:is(.paper-sheet, .paper-print, .paper-fig, [data-no-rule]) *) {
+  line-height: round(up, 1em, 32px);
+}
+
 [data-pack="paper"] .animate-scan {
   animation: none;
 }

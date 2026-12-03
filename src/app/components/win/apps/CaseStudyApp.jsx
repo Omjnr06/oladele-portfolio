@@ -11,17 +11,19 @@ export default function CaseStudyApp({ win }) {
   if (!study) return <div className="wa-loading">This case study could not be found.</div>;
   const single = study.modern?.layout === "single";
   const starts = figureStarts(study.sections);
+  // Links to pages on this site (the Grand Theatre show) are the window's own tabs, not new tabs.
+  const actions = study.actions?.filter((a) => !a.internal) ?? [];
   const shown = single ? study.sections.map((s, i) => [s, i]) : [[study.sections[tab], tab]];
 
   return (
     <div className="wa">
       <div className="wa-cmd">
-        {study.actions?.map((a) => (
+        {actions.map((a) => (
           <a key={a.href} className="wa-cmd-btn" href={a.href} target="_blank" rel="noopener noreferrer">
             {a.label.charAt(0) + a.label.slice(1).toLowerCase()}
           </a>
         ))}
-        {!study.actions?.length && <span className="wa-dim" style={{ paddingLeft: 6 }}>{study.kicker}</span>}
+        {!actions.length && <span className="wa-dim" style={{ paddingLeft: 6 }}>{study.kicker}</span>}
       </div>
       <div className="wa-main">
         <header style={{ padding: "22px 26px 18px", borderBottom: "1px solid #dfe6ef", background: "linear-gradient(to bottom, #fff, #f3f7fc)" }}>

@@ -5,7 +5,10 @@ import { usePrefs } from "@/lib/prefs";
 
 const RULE = 32;
 const LIFT = 2;
-const TEXT = ":is(p, li, h1, h2, h3, h4, dt, dd, blockquote)";
+const TEXT = ":is(p, li, h1, h2, h3, h4, dt, dd, blockquote, [data-rule-text])";
+// [data-rule-text]: any other element (a label, a link, a row) whose first line of text should sit
+// on a rule. Its baseline is measured from the text actually rendered, so it works for flex rows,
+// links with icons and mixed fonts, where the paragraph formula below can't know the layout.
 const PAGES = ".paper-page, .paper-card";
 const SKIP = ".paper-sheet, .paper-print, .paper-fig, [data-no-rule]";
 const metrics = new Map();
@@ -19,6 +22,20 @@ function ascent(cs) {
     metrics.set(font, [m.fontBoundingBoxAscent, m.fontBoundingBoxDescent]);
   }
   return metrics.get(font);
+}
+
+// The real baseline of an element's first line of text, in page coordinates.
+function firstBaseline(el) {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.textContent.trim() && !n.parentElement.closest("svg, [aria-hidden='true'], .sr-only") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+  });
+  const node = walker.nextNode();
+  if (!node) return null;
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const rect = range.getClientRects()[0];
+  if (!rect) return null;
+  return rect.top + ascent(getComputedStyle(node.parentElement))[0];
 }
 
 function floating(el, page) {
@@ -53,11 +70,16 @@ function snapPage(page) {
   for (const el of items) {
     if (!el.getClientRects().length || floating(el, page)) continue;
     const box = el.hasAttribute("data-rule-box");
+    const measured = el.hasAttribute("data-rule-text");
     const m = el.hasAttribute("data-rule-lead") ? el.querySelector(TEXT) : el;
     if (!m) continue;
     const cs = getComputedStyle(el);
     let target = 0;
-    if (!box) {
+    if (measured) {
+      const b = firstBaseline(el);
+      if (b == null) continue;
+      target = b - m.getBoundingClientRect().top + LIFT;
+    } else if (!box) {
       const ms = getComputedStyle(m);
       const lh = parseFloat(ms.lineHeight);
       if (!lh) continue;
