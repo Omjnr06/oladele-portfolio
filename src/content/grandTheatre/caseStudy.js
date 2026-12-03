@@ -16,6 +16,8 @@ export const emissionsCaseStudy = {
   summary: "Replacing a 300-row carbon spreadsheet at a 125-year-old theatre with a web app staff can log in seconds. I co-lead the student team building it.",
   marginNote: "progress, not perfection",
   stage: "In progress · Act III, Sprint 2 · Handoff April 2027",
+  // internal: opens in the same tab (the show), not a new one
+  actions: [{ label: "Watch the show", href: `/projects/${show.slug}`, icon: "play", color: "accent", internal: true }],
   modern: { file: "grand-theatre.md", prompt: "omj@server:~$", glow: "accent-2", layout: "single" },
   sections: [
     {

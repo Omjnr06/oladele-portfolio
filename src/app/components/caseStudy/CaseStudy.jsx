@@ -13,6 +13,7 @@ const TOKEN_BADGE = {
 
 const ACTION_ICONS = {
   document: <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"></path>,
+  play: <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 010 1.972l-11.54 6.347a1.125 1.125 0 01-1.667-.986V5.653z"></path>,
   external: <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"></path>,
 };
 
@@ -56,7 +57,7 @@ export default function CaseStudy({ study }) {
       <div className={`absolute top-[10%] right-[-10%] w-[500px] h-[500px] ${modern.glow === "accent" ? "bg-accent" : "bg-accent-2"} opacity-[0.03] rounded-full blur-[120px] pointer-events-none paper:hidden`} />
 
       <div className="relative z-10 max-w-5xl mx-auto px-6 py-16 md:py-24">
-        <Link href="/projects" className="inline-flex items-center gap-2 text-muted hover:text-accent transition-colors mb-12 font-mono text-[11px] uppercase tracking-widest">
+        <Link href="/projects" data-rule-text className="inline-flex items-center gap-2 text-muted hover:text-accent transition-colors mb-12 font-mono text-[11px] uppercase tracking-widest">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
           Back to Projects
         </Link>
@@ -67,9 +68,9 @@ export default function CaseStudy({ study }) {
           <div className="absolute right-0 top-0 hidden lg:block">
             <MarginNote note={study.marginNote} className="max-w-56 rotate-[4deg] text-right" />
           </div>
-          <div className={`flex items-center gap-3 mb-4 ${single ? "" : " flex-wrap"}`}>
+          <div className={`flex items-center gap-3 mb-4 paper:items-start max-sm:paper:flex-col max-sm:paper:gap-0 ${single ? "" : " flex-wrap"}`}>
             <Badge badge={study.badge} />
-            <span className="font-mono text-[11px] text-accent tracking-[0.3em] uppercase">{`// ${study.kicker}`}</span>
+            <span data-rule-text className="font-mono text-[11px] text-accent tracking-[0.3em] uppercase">{`// ${study.kicker}`}</span>
           </div>
           <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-6 text-bright">{study.title}</h1>
           <p className="text-xl text-bright/60 font-light leading-relaxed max-w-2xl">{study.summary}</p>
@@ -89,14 +90,21 @@ export default function CaseStudy({ study }) {
         </div>
 
         {study.actions?.length > 0 && (
-          <div className="rise-in rise-in-1 mb-16 flex flex-col sm:flex-row gap-4">
+          <div data-rule-box className="rise-in rise-in-1 mb-16 flex flex-col sm:flex-row gap-4">
             {study.actions.map((a) => {
               const s = ACTION_STYLE[a.color] ?? ACTION_STYLE.accent;
-              return (
-                <a key={a.href} href={a.href} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center gap-3 px-6 py-3 border rounded transition group ${s.box} paper:shadow-none paper:rounded-sm`}>
+              const inner = (
+                <>
                   <svg className={`w-5 h-5 ${s.icon} group-hover:scale-110 transition-transform`} fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">{ACTION_ICONS[a.icon]}</svg>
                   <span className="font-mono text-xs uppercase tracking-widest text-bright">{a.label}</span>
-                </a>
+                </>
+              );
+              const cls = `inline-flex items-center gap-3 px-6 py-3 border rounded transition group ${s.box} paper:shadow-none paper:rounded-sm paper:bg-panel`;
+              // internal: a page on this site (same tab); everything else opens in a new tab
+              return a.internal ? (
+                <Link key={a.href} href={a.href} className={cls}>{inner}</Link>
+              ) : (
+                <a key={a.href} href={a.href} target="_blank" rel="noopener noreferrer" className={cls}>{inner}</a>
               );
             })}
           </div>
