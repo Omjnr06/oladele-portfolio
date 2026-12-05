@@ -61,7 +61,26 @@ export const musicLibrary = [
         location: "Talbot College, Western University", 
         notes: "3rd Year reaeding week was super tough, the following week i had an interview, 3 midterms, and a paper due. I went to relax my mind and play some piano before studying. Really messed with the acoustics of this room.", 
         videoUrl: "https://cgfgtbyzpztzfuqdqnzh.supabase.co/storage/v1/object/public/portfolio-media/mia-sebastian-theme-piano.mp4" 
-      } 
+      },
+      {
+        id: "piano 06",
+        title: "Chestnuts Roasting on an Open Fire EP Cover",
+        originalArtist: "Nat King Cole Trio",
+        date: "2026.12.04",
+        location: "Music Studio, Music Building, Western University",
+        notes: "Christmas Music for the soul. I like the walkdown motif I used ( 4-3,2-1). Inspired by Olivia Deans cover of this",
+        videoUrl: "https://cgfgtbyzpztzfuqdqnzh.supabase.co/storage/v1/object/public/portfolio-media/chestnuts-roasting-piano.MP4"
+      },
+
+      {
+        id: "piano 07",
+        title: "What a Wonderful World Cover",
+        originalArtist: "Louis Armstrong",
+        date: "2026.12.04",
+        location: "Talbot College, Western University",
+        notes: "I like how the bass hand is moving in this cover, I think its really unique and cool way to play it. A lot of the people that I know that play this song play it with like complex jazz voices but I thought a diff direction would be cool",
+        videoUrl: "https://cgfgtbyzpztzfuqdqnzh.supabase.co/storage/v1/object/public/portfolio-media/what-wonderful-world-piano.mp4"
+      }
     ]
   },
   {
