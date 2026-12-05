@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const FUN = /\b(cool|Jamming)\b/;
+const COOL_DONE = "omj-cool-done";
 
 function useReplay(initial) {
   const [run, setRun] = useState(initial);
@@ -34,7 +35,15 @@ function Cool({ children }) {
   const { run, n, start, stop } = useReplay("load");
   return (
     <span className="cool-word" data-run={run || undefined} onPointerEnter={start}>
-      <span key={n} className="cool-head" onAnimationEnd={(e) => e.target === e.currentTarget && stop()}>
+      <span
+        key={n}
+        className="cool-head"
+        onAnimationEnd={(e) => {
+          if (e.target !== e.currentTarget) return;
+          if (run === "load") dispatchEvent(new Event(COOL_DONE));
+          stop();
+        }}
+      >
         {children}
         <span aria-hidden className="cool-shades">
           <Shades />
@@ -168,7 +177,16 @@ function Jam({ children }) {
   const since = useRef(0);
   const timer = useRef(0);
 
+  const group = useRef(null);
+  const auto = useRef(null);
+
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    const go = () => auto.current?.();
+    addEventListener(COOL_DONE, go, { once: true });
+    return () => removeEventListener(COOL_DONE, go);
+  }, []);
 
   const lock = (el) => {
     const r = el.getBoundingClientRect();
@@ -187,17 +205,25 @@ function Jam({ children }) {
     timer.current = setTimeout(() => !hover.current && setClosing(true), wait);
   };
 
-  const enter = (e) => {
-    hover.current = true;
+  const play = (target, hold) => {
     if (run || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const el = e.currentTarget.closest(".tagline-line");
+    const el = target.closest(".tagline-line");
     if (el) lock(el);
     since.current = Date.now();
     setRun(true);
-    if (e.pointerType !== "mouse") {
+    if (hold) {
       hover.current = false;
-      close(3500);
+      close(hold);
     }
+  };
+
+  useEffect(() => {
+    auto.current = () => !navigator.webdriver && group.current && play(group.current, 3000);
+  });
+
+  const enter = (e) => {
+    hover.current = true;
+    play(e.currentTarget, e.pointerType !== "mouse" && 3500);
   };
 
   const leave = (e) => {
@@ -218,7 +244,7 @@ function Jam({ children }) {
   };
 
   return (
-    <span className="jam-group" data-run={(run && !closing) || undefined} onPointerEnter={enter} onPointerLeave={leave}>
+    <span ref={group} className="jam-group" data-run={(run && !closing) || undefined} onPointerEnter={enter} onPointerLeave={leave}>
       <span className="jam-word">
         {[...children].map((c, i) => (
           <span key={i} className="jam-letter" style={{ "--i": i }}>
