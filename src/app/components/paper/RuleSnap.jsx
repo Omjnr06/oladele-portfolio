@@ -29,13 +29,14 @@ function firstBaseline(el) {
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
     acceptNode: (n) => (n.textContent.trim() && !n.parentElement.closest("svg, [aria-hidden='true'], .sr-only") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
   });
-  const node = walker.nextNode();
-  if (!node) return null;
   const range = document.createRange();
-  range.selectNodeContents(node);
-  const rect = range.getClientRects()[0];
-  if (!rect) return null;
-  return rect.top + ascent(getComputedStyle(node.parentElement))[0];
+  // the first text that's actually rendered (skips copies hidden in this look)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    range.selectNodeContents(node);
+    const rect = range.getClientRects()[0];
+    if (rect) return rect.top + ascent(getComputedStyle(node.parentElement))[0];
+  }
+  return null;
 }
 
 function floating(el, page) {
