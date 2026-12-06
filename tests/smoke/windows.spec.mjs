@@ -476,7 +476,7 @@ test("music opens as an explorer library with instrument folders and a playlist"
   const nav = music.getByRole("navigation", { name: "Music folders" });
   await nav.getByRole("button", { name: "Piano Covers" }).click();
   const files = music.getByRole("listbox", { name: "Piano Covers" }).getByRole("option");
-  await expect(files).toHaveCount(5);
+  await expect(files).toHaveCount(7);
   await expect(files.first()).toContainText("Liebestraum No. 3 Cover.mp4");
   await expect(music.locator(".wa-details")).toContainText("Franz Liszt");
   await nav.getByRole("button", { name: "My Playlist" }).click();

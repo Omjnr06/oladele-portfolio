@@ -341,7 +341,7 @@ export default function GrindBoard({ feed, owner, account, initial, unlockStatus
             </div>
           </header>
 
-          <div ref={barRef} className="sticky top-0 z-20 md:pill:top-[76px] -mx-4 border-b border-line bg-ink/85 px-4 py-3 backdrop-blur-md md:-mx-8 md:px-8">
+          <div ref={barRef} className="sticky top-0 z-20 md:pill:top-19 -mx-4 border-b border-line bg-ink/85 px-4 py-3 backdrop-blur-md md:-mx-8 md:px-8">
             <div className="flex flex-wrap items-center gap-2">
               <Segmented id="track" label="Track" value={f.track} onChange={(v) => set({ track: v })}
                 options={[{ value: "all", label: "All", count: trackCounts.all }, { value: "swe", label: "SWE", count: trackCounts.swe }, { value: "pm", label: "PM", count: trackCounts.pm }]} />
@@ -357,7 +357,7 @@ export default function GrindBoard({ feed, owner, account, initial, unlockStatus
                 </button>
               )}
             </div>
-            <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
               <Select label="Posted" value={f.age} onChange={(v) => set({ age: v })}
                 options={[{ value: "all", label: "Any time" }, { value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "month", label: "This month" }, ...(since ? [{ value: "new", label: "Since last visit" }] : [])]} />
               <Select label="Term" value={f.season} onChange={(v) => set({ season: v })}
