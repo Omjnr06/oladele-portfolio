@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getFeed } from "./lib/feed";
 import { isOwner } from "./lib/auth";
+import { getUser } from "@/lib/grind/session";
 import { parseParams } from "./lib/filters";
 import GrindBoard from "./components/GrindBoard";
 
@@ -12,6 +13,6 @@ export const metadata = {
 export default async function GrindPage({ searchParams }) {
   const sp = await searchParams;
   if (sp.key) redirect(`/api/grind/unlock?${new URLSearchParams(sp).toString()}`);
-  const [feed, owner] = await Promise.all([getFeed(), isOwner()]);
-  return <GrindBoard feed={feed} owner={owner} initial={parseParams(sp)} unlockStatus={["failed", "unconfigured"].includes(sp.unlock) ? sp.unlock : null} />;
+  const [feed, owner, account] = await Promise.all([getFeed(), isOwner(), getUser()]);
+  return <GrindBoard feed={feed} owner={owner} account={account} initial={parseParams(sp)} unlockStatus={["failed", "unconfigured"].includes(sp.unlock) ? sp.unlock : null} />;
 }

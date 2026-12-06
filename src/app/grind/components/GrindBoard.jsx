@@ -14,6 +14,7 @@ import { Kbd } from "./Kbd";
 import { ACTIVE } from "../lib/status";
 import { Toast } from "./Toast";
 import { Terminal } from "./Terminal";
+import { Account } from "./Account";
 import SiteNav from "../../components/SiteNav";
 import WrittenName from "../../components/paper/WrittenName";
 
@@ -30,7 +31,7 @@ function LiveDot({ live }) {
   );
 }
 
-export default function GrindBoard({ feed, owner, initial, unlockStatus }) {
+export default function GrindBoard({ feed, owner, account, initial, unlockStatus }) {
   const router = useRouter();
   const { generatedAt, error: feedError } = feed;
   const roles = useMemo(() => hydrateRows(feed.rows), [feed.rows]);
@@ -412,6 +413,8 @@ export default function GrindBoard({ feed, owner, initial, unlockStatus }) {
           )}
 
           {owner && <Dashboard rows={applied.rows} error={applied.error} loading={applied.loading} onRetry={loadApplied} onLock={lock} onStatusChange={setStatus} saving={saving} />}
+
+          <Account account={account} />
 
           <Terminal owner={owner} onUnlocked={() => { try { localStorage.removeItem("grind_key"); } catch {} showToast({ msg: "Unlocked on this device for a year." }); router.refresh(); }} />
         </div>
