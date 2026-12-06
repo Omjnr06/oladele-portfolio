@@ -21,6 +21,12 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
     timeout: 60_000,
+    env: {
+      ...process.env,
+      GRIND_ACCOUNTS: "beta",
+      BETTER_AUTH_SECRET: "playwright-only-secret-not-used-anywhere-else-0000",
+      BETTER_AUTH_URL: `http://localhost:${PORT}`,
+    },
   },
   projects: [
     {
