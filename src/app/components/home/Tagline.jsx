@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const FUN = /\b(cool|Jamming)\b/;
-const COOL_DONE = "omj-cool-done";
+const COOL_START = "omj-cool-start";
 
 function useReplay(initial) {
   const [run, setRun] = useState(initial);
@@ -38,11 +38,8 @@ function Cool({ children }) {
       <span
         key={n}
         className="cool-head"
-        onAnimationEnd={(e) => {
-          if (e.target !== e.currentTarget) return;
-          if (run === "load") dispatchEvent(new Event(COOL_DONE));
-          stop();
-        }}
+        onAnimationStart={(e) => e.target === e.currentTarget && run === "load" && dispatchEvent(new Event(COOL_START))}
+        onAnimationEnd={(e) => e.target === e.currentTarget && stop()}
       >
         {children}
         <span aria-hidden className="cool-shades">
@@ -184,8 +181,8 @@ function Jam({ children }) {
 
   useEffect(() => {
     const go = () => auto.current?.();
-    addEventListener(COOL_DONE, go, { once: true });
-    return () => removeEventListener(COOL_DONE, go);
+    addEventListener(COOL_START, go, { once: true });
+    return () => removeEventListener(COOL_START, go);
   }, []);
 
   const lock = (el) => {
