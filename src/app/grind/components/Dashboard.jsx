@@ -29,7 +29,7 @@ const enter = { type: "spring", stiffness: 500, damping: 40 };
 const dateOf = (r) => r.dateApplied || r.created || "";
 const ordered = (rows, sort) => rows.sort((a, b) => (sort === "stage" ? rankOf(a.status) - rankOf(b.status) : 0) || dateOf(b).localeCompare(dateOf(a)));
 
-export function Dashboard({ rows, error, loading, onRetry, onStatusChange, saving, onLog }) {
+export function Dashboard({ rows, error, loading, onRetry, onStatusChange, saving, onLog, roles }) {
   const [picked, setPicked] = useState([]);
   const [sort, setSort] = useState("stage");
   const [limit, setLimit] = useState(25);
@@ -136,7 +136,7 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
           <motion.div key="log" className="mb-12"
             initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0, transition: enter }}
             exit={{ opacity: 0, y: -6, transition: { duration: 0.14, ease: "easeIn" } }}>
-            <LogForm draft={draft} setDraft={setDraft} onSubmit={submitLog} onClose={closeLog} onReveal={(id) => { closeLog(); reveal(id); }} />
+            <LogForm draft={draft} setDraft={setDraft} roles={roles} apps={rows} onSubmit={submitLog} onClose={closeLog} onReveal={(id) => { closeLog(); reveal(id); }} />
           </motion.div>
         )}
       </AnimatePresence>

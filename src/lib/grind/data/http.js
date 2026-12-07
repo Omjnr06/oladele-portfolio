@@ -38,9 +38,11 @@ async function readBody(req) {
 
 /**
  * deps: { accountsOn(): bool, getUser(): Promise<{id}|null>, pool, origin }
- * handler({ tx, body, params, req }) -> plain object (sent as JSON 200) | Response
+ * handler({ tx, body, params, req, user }) -> plain object (sent as JSON 200) | Response
+ * opts.db = false: same front door, but no database transaction (tx is undefined). For routes that
+ * don't touch the database, so a slow handler doesn't hold a pooled connection.
  */
-export function makeRoute(deps, handler) {
+export function makeRoute(deps, handler, { db = true } = {}) {
   return async function route(req, ctx) {
     if (!deps.accountsOn()) return fail(404, "NOT_FOUND", "Not found.");
     const method = req.method.toUpperCase();
@@ -57,7 +59,9 @@ export function makeRoute(deps, handler) {
     if (!user?.id) return fail(401, "SIGNED_OUT", "Sign in to Grind first.");
     try {
       const params = (await ctx?.params) ?? {};
-      const out = await withUser(deps.pool(), user.id, (tx) => handler({ tx, body, params, req }));
+      const out = db
+        ? await withUser(deps.pool(), user.id, (tx) => handler({ tx, body, params, req, user }))
+        : await handler({ body, params, req, user });
       return out instanceof Response ? out : json(200, out);
     } catch (e) {
       if (e?.status && e.status < 500 && e.code) return fail(e.status, e.code, e.message, e.extra);

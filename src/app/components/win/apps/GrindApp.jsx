@@ -3,13 +3,15 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "rea
 import { REGIONS } from "@/app/grind/lib/normalize";
 import { hydrateRows } from "@/app/grind/lib/rows";
 import { DEFAULTS, ago, filterRoles, normUrl, seasonOptions } from "@/app/grind/lib/filters";
-import { addFromRole, listApplications, removeApplication, setApplicationStatus } from "@/app/grind/lib/applications";
+import { addApplication, addFromRole, listApplications, removeApplication, setApplicationStatus } from "@/app/grind/lib/applications";
+import { emptyDraft } from "@/app/grind/lib/logForm";
 import { authClient } from "@/lib/grind/auth-client";
 import { useRouter } from "next/navigation";
 import { ACTIVE } from "@/app/grind/lib/status";
 import WinIcon from "../icons";
 import DetailsList from "./DetailsList";
 import GrindApplications from "./GrindApplications";
+import GrindLogDialog from "./GrindLogDialog";
 import "./apps.css";
 import "./list.css";
 import "./taskmgr.css";
@@ -110,6 +112,8 @@ export default function GrindApp() {
   const [tab, setTab] = useState("roles");
   const [signing, setSigning] = useState(false);
   const [saving, setSaving] = useState({});
+  const [logging, setLogging] = useState(false);
+  const [logDraft, setLogDraft] = useState(emptyDraft);
   const q = useDeferredValue(f.q);
   const view = owner ? tab : "roles";
 
@@ -238,6 +242,27 @@ export default function GrindApp() {
     }
   };
 
+  // New application dialog: errors are thrown back to the dialog so it can show them on the field.
+  const logApp = async (body) => {
+    const row = await addApplication(body);
+    setApps((a) => ({ ...a, rows: [row, ...(a.rows || [])] }));
+    setLogDraft(emptyDraft());
+    setLogging(false);
+    setTab("apps");
+    setNote({
+      msg: `Logged ${row.company}.`,
+      action: {
+        label: "Undo",
+        run: async () => {
+          setApps((a) => ({ ...a, rows: a.rows.filter((x) => x.id !== row.id) }));
+          const ok = await removeApplication(row.id).then(() => true, () => false);
+          if (!ok) setApps((a) => ({ ...a, rows: [row, ...a.rows] }));
+          setNote({ msg: ok ? `Removed ${row.company}.` : `Couldn't undo ${row.company}. Try again.` });
+        },
+      },
+    });
+  };
+
   const signOut = async () => {
     await authClient.signOut().catch(() => {});
     setApps({ rows: null, error: null, loading: false });
@@ -283,15 +308,20 @@ export default function GrindApp() {
   return (
     <div className="wa gr">
       {owner && (
-        <div className="wa-tabs" role="tablist" aria-label="Grind">
-          {[
-            ["roles", "Open roles"],
-            ["apps", "My applications"],
-          ].map(([id, label]) => (
-            <button key={id} type="button" role="tab" className="wa-tab" aria-selected={view === id} onClick={() => setTab(id)}>
-              {label}
-            </button>
-          ))}
+        <div className="gr-tabbar">
+          <div className="wa-tabs" role="tablist" aria-label="Grind">
+            {[
+              ["roles", "Open roles"],
+              ["apps", "My applications"],
+            ].map(([id, label]) => (
+              <button key={id} type="button" role="tab" className="wa-tab" aria-selected={view === id} onClick={() => setTab(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="wa-cmd-btn gr-new-btn" aria-haspopup="dialog" onClick={() => setLogging(true)}>
+            <span aria-hidden className="gr-new-plus">+</span> New application…
+          </button>
         </div>
       )}
       {note && (
@@ -485,6 +515,11 @@ export default function GrindApp() {
         )}
       </div>
       {signing && <SignIn onCancel={() => setSigning(false)} />}
+      {logging && owner && (
+        <GrindLogDialog draft={logDraft} setDraft={setLogDraft} roles={feed.roles} apps={apps.rows} onSubmit={logApp}
+          onCancel={() => setLogging(false)}
+          onShow={() => { setLogging(false); setTab("apps"); setNote({ msg: "It's already in My applications." }); }} />
+      )}
     </div>
   );
 }

@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { STATUSES, metaFor } from "../lib/status";
-import { LIMITS, SOURCES, check, fromIssues, guessFromLink, today, toPayload } from "../lib/logForm";
+import { LIMITS, SOURCES, check, fromIssues, today, toPayload } from "../lib/logForm";
+import { fillFromRole, suggestCompanies, suggestLocations, suggestRoles } from "../lib/autofill";
+import { readingText, useAutofill } from "../lib/useAutofill";
+import { AutoInput } from "./AutoInput";
 import { Chip, Segmented } from "./Controls";
 import { Kbd } from "./Kbd";
 
@@ -10,6 +13,15 @@ const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 const rowCls = "grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 rounded-md px-3 transition-[background-color] duration-150 hover:bg-bright/[0.04] focus-within:bg-bright/[0.06] sm:grid-cols-[8rem_minmax(0,1fr)]";
 const labelCls = "flex h-10 items-center text-sm text-muted";
 const inputCls = "h-10 w-full min-w-0 bg-transparent text-base text-fg placeholder:text-muted/60 focus:outline-none md:text-sm aria-[invalid=true]:placeholder:text-err-soft/70";
+const auto = {
+  wrap: "min-w-0",
+  input: `relative ${inputCls}`,
+  ghost: "pointer-events-none absolute inset-0 flex h-10 items-center overflow-hidden whitespace-pre text-base text-muted/50 md:text-sm",
+  list: "absolute inset-x-0 top-full z-30 mt-1 max-h-72 overflow-auto rounded-[10px] border border-line-strong bg-panel-2 p-1 shadow-[0_1px_2px_rgb(0_0_0/.3),0_8px_24px_-4px_rgb(0_0_0/.5)]",
+  option: "flex h-9 cursor-pointer items-center justify-between gap-4 rounded-md px-3 text-sm text-fg/85",
+  active: "bg-bright/[0.08] text-fg",
+  hint: "shrink-0 truncate font-mono text-[11px] text-muted",
+};
 
 function Row({ id, label, error, children }) {
   return (
@@ -27,7 +39,7 @@ function Row({ id, label, error, children }) {
  * Log an application you found off the board (LinkedIn, an Instagram story, a referral...).
  * The draft lives in the parent so closing the form by accident doesn't lose what you typed.
  */
-export function LogForm({ draft, setDraft, onSubmit, onClose, onReveal }) {
+export function LogForm({ draft, setDraft, onSubmit, onClose, onReveal, roles, apps }) {
   const uid = useId();
   const id = (k) => `${uid}-${k}`;
   const companyRef = useRef(null);
@@ -35,7 +47,7 @@ export function LogForm({ draft, setDraft, onSubmit, onClose, onReveal }) {
   const [errors, setErrors] = useState({});
   const [already, setAlready] = useState(null);
   const [busy, setBusy] = useState(false);
-  const autoCompany = useRef(false);
+  const af = useAutofill({ draft, setDraft, roles, apps });
 
   useEffect(() => { companyRef.current?.focus(); }, []);
 
@@ -50,16 +62,22 @@ export function LogForm({ draft, setDraft, onSubmit, onClose, onReveal }) {
     if ("link" in patch) setAlready(null);
   };
 
-  // A pasted (or finished) link fills in what it can, but never overwrites something you typed.
-  const applyGuess = (link) => {
-    const g = guessFromLink(link);
-    if (!g.company && !g.source) return;
-    setDraft((d) => {
-      const fill = !!g.company && (!d.company.trim() || autoCompany.current);
-      if (fill) autoCompany.current = true; // same value on a re-run, so safe in an updater
-      return { ...d, company: fill ? g.company : d.company, source: g.source && !d.source ? g.source : d.source };
-    });
-    if (g.company) setErrors(({ company, ...rest }) => rest);
+  // Typing or picking in a field makes it yours: autofill won't touch it again.
+  const own = (k, v) => {
+    af.typed(k);
+    set({ [k]: v });
+  };
+  // A link (pasted, or when you leave the field) fills what it can into fields you haven't filled.
+  const readLink = (v) => {
+    setErrors(({ company, role, location, ...rest }) => rest);
+    af.onLink(v);
+  };
+  const pickRole = (item) => {
+    own("role", item.value);
+    if (item.role) {
+      const { company, location, link } = fillFromRole(item.role);
+      af.fill({ company, location, link });
+    }
   };
 
   const submit = async (e) => {
@@ -74,7 +92,7 @@ export function LogForm({ draft, setDraft, onSubmit, onClose, onReveal }) {
     setBusy(true);
     try {
       await onSubmit(toPayload(draft));
-      autoCompany.current = false;
+      af.reset();
     } catch (err) {
       if (err.code === "ALREADY_TRACKED") setAlready(err.id || true);
       else if (err.code === "INVALID") setErrors(fromIssues(err.issues));
@@ -107,19 +125,34 @@ export function LogForm({ draft, setDraft, onSubmit, onClose, onReveal }) {
 
       <div className="grid gap-1">
         <Row id={id("company")} label="Company" error={errors.company}>
-          <input ref={companyRef} id={id("company")} value={draft.company} maxLength={LIMITS.company} autoComplete="off" required
-            onChange={(e) => { autoCompany.current = false; set({ company: e.target.value }); }}
-            placeholder="Who did you apply to?" className={inputCls} {...err("company")} />
+          <AutoInput inputRef={companyRef} id={id("company")} value={draft.company} maxLength={LIMITS.company} required cls={auto}
+            items={suggestCompanies(af.index, draft.company)}
+            onChange={(e) => own("company", e.target.value)} onPick={(item) => own("company", item.value)}
+            placeholder="Who did you apply to?" {...err("company")} />
         </Row>
         <Row id={id("role")} label="Role" error={errors.role}>
-          <input id={id("role")} value={draft.role} maxLength={LIMITS.role} autoComplete="off"
-            onChange={(e) => set({ role: e.target.value })} placeholder="Software Engineering Intern" className={inputCls} {...err("role")} />
+          <AutoInput id={id("role")} value={draft.role} maxLength={LIMITS.role} cls={auto} openOnFocus
+            items={suggestRoles(af.index, draft.company, draft.role)}
+            onChange={(e) => own("role", e.target.value)} onPick={pickRole}
+            placeholder="Software Engineering Intern" {...err("role")} />
         </Row>
         <Row id={id("link")} label="Link" error={errors.link}>
           <input id={id("link")} type="url" inputMode="url" value={draft.link} maxLength={LIMITS.link} autoComplete="off" spellCheck={false}
-            onChange={(e) => { set({ link: e.target.value }); if (e.nativeEvent.inputType === "insertFromPaste") applyGuess(e.target.value); }}
-            onBlur={(e) => applyGuess(e.target.value)}
+            onChange={(e) => {
+              own("link", e.target.value);
+              af.linkEdited(e.target.value);
+              if (e.nativeEvent.inputType === "insertFromPaste") readLink(e.target.value);
+            }}
+            onBlur={(e) => readLink(e.target.value)}
             placeholder="Paste the posting link" className={inputCls} {...err("link")} />
+          <p aria-live="polite" className="flex min-h-0 items-center gap-2 text-xs text-muted empty:hidden">
+            {af.reading && (
+              <>
+                {af.reading.state === "reading" && <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-accent-2 motion-reduce:animate-none" />}
+                <span className="pb-2">{readingText(af.reading)}</span>
+              </>
+            )}
+          </p>
           {already && (
             <p role="status" className="flex flex-wrap items-center gap-x-2 pb-2 text-xs text-accent-2-300">
               You&apos;re already tracking this link.
@@ -130,8 +163,10 @@ export function LogForm({ draft, setDraft, onSubmit, onClose, onReveal }) {
           )}
         </Row>
         <Row id={id("location")} label="Location" error={errors.location}>
-          <input id={id("location")} value={draft.location} maxLength={LIMITS.location} autoComplete="off"
-            onChange={(e) => set({ location: e.target.value })} placeholder="Toronto, ON or Remote" className={inputCls} {...err("location")} />
+          <AutoInput id={id("location")} value={draft.location} maxLength={LIMITS.location} cls={auto}
+            items={suggestLocations(af.index, draft.company, draft.location)}
+            onChange={(e) => own("location", e.target.value)} onPick={(item) => own("location", item.value)}
+            placeholder="Toronto, ON or Remote" {...err("location")} />
         </Row>
         <div className={rowCls}>
           <span id={id("source")} className={labelCls}>Found via</span>

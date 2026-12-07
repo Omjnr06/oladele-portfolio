@@ -621,6 +621,77 @@ test("grind in windows: public view hides top companies, sign-in goes to Grind, 
   await expect(g.locator(".wa-status")).toContainText("2 applications, 2 active");
 });
 
+test("grind in windows: New application autofills from the board, a pasted link, and never overwrites what you typed", async ({ page }, info) => {
+  desktopOnly(info);
+  const now = Date.now();
+  const rows = [
+    ["A", "swe", "Stripe", "Software Engineer Intern", "San Francisco, CA", ["Bay Area"], "Summer 2027", "simplify", "https://example.com/stripe", now - 36e5],
+    ["B", "swe", "Stripe", "Data Intern", "Toronto, ON", ["Toronto"], "Summer 2027", "simplify", "https://example.com/stripe-data", now - 36e5],
+    ["B", "pm", "Acme", "Product Manager Intern", "Toronto, ON", ["Toronto"], "Summer 2027", "simplify", "https://example.com/acme", now - 72e5],
+  ];
+  const posted = [];
+  const peeked = [];
+  await page.route("**/api/grind/feed", (r) => r.fulfill({ json: { generatedAt: new Date(now).toISOString(), rows, error: null, owner: true } }));
+  await page.route("**/api/grind/peek", (r) => {
+    peeked.push(r.request().postDataJSON().url);
+    return r.fulfill({ json: { found: { company: "Figma", role: "Product Design Intern", location: "San Francisco, CA" } } });
+  });
+  await page.route("**/api/grind/applications**", (r) => {
+    if (r.request().method() === "GET") return r.fulfill({ json: { items: [] } });
+    const body = r.request().postDataJSON();
+    posted.push(body);
+    return r.fulfill({ json: { item: { id: `n${posted.length}`, ...body, created_at: new Date(now).toISOString() } } });
+  });
+  await ready(page, "/grind");
+  const g = win(page, "Grind");
+  await expect(g.getByRole("listbox", { name: "Open roles" }).getByRole("option")).toHaveCount(3, { timeout: 25000 });
+
+  await g.getByRole("button", { name: /New application/ }).click();
+  const dlg = g.getByRole("dialog", { name: "New application" });
+  await expect(dlg.getByLabel("Link:")).toBeFocused();
+
+  // type-ahead: ghost text + Tab takes the company; ↓ Enter picks a board role, which brings its link and location
+  const company = dlg.getByRole("combobox", { name: "Company:" });
+  await company.fill("St");
+  await expect(dlg.locator(".gr-ac-list:not([hidden]) [role=option]", { hasText: "Stripe" })).toBeVisible();
+  await expect(dlg.locator(".gr-ac-ghost")).toHaveText("Stripe");
+  await company.press("Tab");
+  await expect(company).toHaveValue("Stripe");
+  const role = dlg.getByRole("combobox", { name: "Role:" });
+  await role.focus();
+  await expect(dlg.locator(".gr-ac-list:not([hidden]) [role=option]")).toHaveCount(2);
+  await role.press("ArrowDown");
+  await role.press("Enter");
+  await expect(role).toHaveValue("Software Engineer Intern");
+  await expect(dlg.getByRole("combobox", { name: "Location:" })).toHaveValue("San Francisco, CA");
+  await expect(dlg.getByLabel("Link:")).toHaveValue("https://example.com/stripe");
+  await dlg.getByRole("button", { name: "Save" }).click();
+  await expect(g.getByRole("status")).toContainText("Logged Stripe.");
+  await expect(g.getByRole("tab", { name: "My applications" })).toHaveAttribute("aria-selected", "true");
+  expect(posted[0]).toMatchObject({ company: "Stripe", role: "Software Engineer Intern", location: "San Francisco, CA", link: "https://example.com/stripe", status: "Applied" });
+
+  // a pasted link the board doesn't have is read by the server; your own role stays
+  await g.getByRole("button", { name: /New application/ }).click();
+  await expect(dlg.getByRole("combobox", { name: "Company:" })).toHaveValue("");
+  await dlg.getByRole("combobox", { name: "Role:" }).fill("My own title");
+  await dlg.getByLabel("Link:").fill("https://boards.greenhouse.io/figma/jobs/123");
+  await dlg.getByLabel("Link:").press("Tab");
+  await expect(dlg.getByText("Filled company and location from the posting.")).toBeVisible();
+  await expect(dlg.getByRole("combobox", { name: "Company:" })).toHaveValue("Figma");
+  await expect(dlg.getByRole("combobox", { name: "Role:" })).toHaveValue("My own title");
+  await expect(dlg.getByRole("combobox", { name: "Location:" })).toHaveValue("San Francisco, CA");
+  expect(peeked).toEqual(["https://boards.greenhouse.io/figma/jobs/123"]);
+
+  // LinkedIn is never fetched: it only picks Found via
+  await dlg.getByLabel("Link:").fill("https://www.linkedin.com/jobs/view/42");
+  await dlg.getByLabel("Link:").press("Tab");
+  await expect(dlg.getByLabel("Found via:")).toHaveValue("LinkedIn");
+  expect(peeked).toHaveLength(1);
+
+  await page.keyboard.press("Escape");
+  await expect(dlg).toHaveCount(0);
+});
+
 test("the Grand Theatre show opens as itself, maximised, with the formal write-up a tab away", async ({ page }, info) => {
   desktopOnly(info);
   const study = caseStudies.find((c) => c.slug === "emissions-dashboard");
