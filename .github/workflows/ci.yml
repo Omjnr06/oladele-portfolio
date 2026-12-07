@@ -48,7 +48,7 @@ jobs:
 
   data:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17
@@ -95,3 +95,25 @@ jobs:
           TEST_SKIPRLS_URL: postgresql://skiprls:skiprls@localhost:5432/grind_test
           GRIND_BACKEND_DIR: ${{ github.workspace }}/.grind-backend
         run: npm run test:data
+
+      # Signed in as a regular (non-owner) person, against this same database. The person and
+      # session are written straight into the test database; no email or Google involved.
+      - name: Build the site for the signed-in tests
+        run: npm run build
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Signed-in tests (header, Applications page, status history, isolation)
+        env:
+          TEST_ADMIN_URL: ${{ env.ADMIN }}
+          GRIND_DATABASE_URL: postgresql://app:app@localhost:5432/grind_test
+        run: npm run test:signed-in
+
+      - name: Keep test traces when something fails
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: signed-in-results
+          path: tests/.results
+          retention-days: 7

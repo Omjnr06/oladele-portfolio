@@ -12,6 +12,7 @@
     "theatre-media": "node scripts/theatre-media.mjs",
     "test:data": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 \"tests/data/*.test.mjs\"",
     "test:smoke": "playwright test --project=smoke-desktop --project=smoke-phone",
+    "test:signed-in": "playwright test --project=signed-in",
     "test:visual": "playwright test --project=visual",
     "test:visual:baseline": "playwright test --project=visual --update-snapshots",
     "perf": "node scripts/perf.mjs",
@@ -31,6 +32,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-zoom-pan-pinch": "^4.4.0",
+    "recharts": "3.11.3",
     "zod": "4.6.7"
   },
   "devDependencies": {

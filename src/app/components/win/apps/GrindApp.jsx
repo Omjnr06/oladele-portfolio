@@ -2,7 +2,8 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { REGIONS } from "@/app/grind/lib/normalize";
 import { hydrateRows } from "@/app/grind/lib/rows";
-import { DEFAULTS, ago, filterRoles, normUrl, seasonOptions } from "@/app/grind/lib/filters";
+import { DEFAULTS, ago, filterRoles, seasonOptions } from "@/app/grind/lib/filters";
+import { urlKey } from "@/lib/grind/keys";
 import { addApplication, addFromRole, listApplications, removeApplication, setApplicationStatus } from "@/app/grind/lib/applications";
 import { emptyDraft } from "@/app/grind/lib/logForm";
 import { authClient } from "@/lib/grind/auth-client";
@@ -33,11 +34,11 @@ const compare = {
 const getFeed = () =>
   fetch("/api/grind/feed", { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-    .then((j) => ({ loading: false, error: j.error, roles: hydrateRows(j.rows), owner: j.owner, generatedAt: j.generatedAt }))
-    .catch((e) => ({ loading: false, error: e.message, roles: [], owner: false, generatedAt: null }));
+    .then((j) => ({ loading: false, error: j.error, roles: hydrateRows(j.rows), owner: j.owner, signedIn: !!j.signedIn, generatedAt: j.generatedAt }))
+    .catch((e) => ({ loading: false, error: e.message, roles: [], owner: false, signedIn: false, generatedAt: null }));
 
 function useFeed() {
-  const [state, setState] = useState({ loading: true, error: null, roles: [], owner: false, generatedAt: null });
+  const [state, setState] = useState({ loading: true, error: null, roles: [], owner: false, signedIn: false, generatedAt: null });
   useEffect(() => {
     let on = true;
     getFeed().then((s) => on && setState(s));
@@ -52,7 +53,7 @@ function useFeed() {
   return { ...state, reload };
 }
 
-function useApplications(owner) {
+function useApplications(signedIn) {
   const [state, setState] = useState({ rows: null, error: null, loading: false });
   const load = useCallback(() => {
     setState((s) => ({ ...s, loading: true, error: null }));
@@ -61,10 +62,10 @@ function useApplications(owner) {
       .catch((e) => setState((s) => ({ ...s, loading: false, error: e.message })));
   }, []);
   useEffect(() => {
-    if (!owner) return;
+    if (!signedIn) return;
     const t = setTimeout(load, 0);
     return () => clearTimeout(t);
-  }, [owner, load]);
+  }, [signedIn, load]);
   return [state, setState, load];
 }
 
@@ -101,7 +102,8 @@ function SignIn({ onCancel }) {
 export default function GrindApp() {
   const feed = useFeed();
   const owner = feed.owner;
-  const [apps, setApps, loadApps] = useApplications(owner);
+  const signedIn = feed.signedIn;
+  const [apps, setApps, loadApps] = useApplications(signedIn);
   const [f, setF] = useState(DEFAULTS);
   const [sort, setSort] = useState({ key: "seen", dir: -1 });
   const [sel, setSel] = useState(null);
@@ -115,7 +117,7 @@ export default function GrindApp() {
   const [logging, setLogging] = useState(false);
   const [logDraft, setLogDraft] = useState(emptyDraft);
   const q = useDeferredValue(f.q);
-  const view = owner ? tab : "roles";
+  const view = signedIn ? tab : "roles";
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -142,9 +144,9 @@ export default function GrindApp() {
     setLimit(PAGE);
   };
 
-  const applied = useMemo(() => new Map((apps.rows || []).filter((r) => r.link).map((r) => [normUrl(r.link), r])), [apps.rows]);
-  const isApplied = useCallback((r) => applied.has(normUrl(r.url)), [applied]);
-  const live = useMemo(() => ({ ...f, q, top: owner && f.top, hideApplied: owner && f.hideApplied }), [f, q, owner]);
+  const applied = useMemo(() => new Map((apps.rows || []).filter((r) => r.link).map((r) => [urlKey(r.link), r])), [apps.rows]);
+  const isApplied = useCallback((r) => applied.has(urlKey(r.url)), [applied]);
+  const live = useMemo(() => ({ ...f, q, top: owner && f.top, hideApplied: signedIn && f.hideApplied }), [f, q, owner, signedIn]);
   const run = useCallback((over) => filterRoles(feed.roles, { ...live, ...over }, { now, since, isApplied }), [feed.roles, live, now, since, isApplied]);
   const filtered = useMemo(() => {
     const list = run({});
@@ -178,7 +180,7 @@ export default function GrindApp() {
   };
 
   const unmark = async (r) => {
-    const row = applied.get(normUrl(r.url));
+    const row = applied.get(urlKey(r.url));
     if (!row?.id || row.pending) return;
     setApps((a) => ({ ...a, rows: a.rows.filter((x) => x.id !== row.id) }));
     try {
@@ -274,7 +276,7 @@ export default function GrindApp() {
   const roleMenu = (r) => [
     { label: "Open posting", strong: true, onSelect: () => openRole(r) },
     { label: "Copy link", onSelect: () => copy(r.url, r.company) },
-    ...(owner ? ["sep", isApplied(r) ? { label: "Unmark applied", onSelect: () => unmark(r) } : { label: "Mark applied", onSelect: () => mark(r) }] : []),
+    ...(signedIn ? ["sep", isApplied(r) ? { label: "Unmark applied", onSelect: () => unmark(r) } : { label: "Mark applied", onSelect: () => mark(r) }] : []),
   ];
 
   const columns = [
@@ -297,7 +299,7 @@ export default function GrindApp() {
     { key: "location", label: "Location", width: "minmax(100px, 1fr)" },
     { key: "season", label: "Term", width: "104px" },
     { key: "seen", label: "Posted", width: "72px", align: "end", dir: -1, render: (r) => (now ? ago(r.seen, now) : "") },
-    ...(owner ? [{ key: "applied", label: "Applied", width: "84px", sort: false, render: (r) => applied.get(normUrl(r.url))?.status ?? "" }] : []),
+    ...(signedIn ? [{ key: "applied", label: "Applied", width: "84px", sort: false, render: (r) => applied.get(urlKey(r.url))?.status ?? "" }] : []),
   ];
 
   const toggleRegion = (g) => set({ regions: f.regions.includes(g) ? f.regions.filter((x) => x !== g) : [...f.regions, g] });
@@ -307,7 +309,7 @@ export default function GrindApp() {
 
   return (
     <div className="wa gr">
-      {owner && (
+      {signedIn && (
         <div className="gr-tabbar">
           <div className="wa-tabs" role="tablist" aria-label="Grind">
             {[
@@ -382,19 +384,19 @@ export default function GrindApp() {
               </select>
             </label>
             {owner && (
-              <>
-                <button type="button" className="wa-cmd-btn" aria-pressed={f.top} onClick={() => set({ top: !f.top })}>
-                  Top companies
-                </button>
-                <button type="button" className="wa-cmd-btn" aria-pressed={f.hideApplied} onClick={() => set({ hideApplied: !f.hideApplied })}>
-                  Hide applied
-                </button>
-              </>
+              <button type="button" className="wa-cmd-btn" aria-pressed={f.top} onClick={() => set({ top: !f.top })}>
+                Top companies
+              </button>
+            )}
+            {signedIn && (
+              <button type="button" className="wa-cmd-btn" aria-pressed={f.hideApplied} onClick={() => set({ hideApplied: !f.hideApplied })}>
+                Hide applied
+              </button>
             )}
             <input type="search" className="gr-search" aria-label="Search roles" placeholder="Search roles" value={f.q}
               onChange={(e) => set({ q: e.target.value })}
               onKeyDown={(e) => {
-                if (e.key !== "Enter" || owner || f.q.trim().toLowerCase() !== "runas") return;
+                if (e.key !== "Enter" || signedIn || f.q.trim().toLowerCase() !== "runas") return;
                 set({ q: "" });
                 setSigning(true);
               }}
@@ -412,9 +414,9 @@ export default function GrindApp() {
                   <span className="wa-dim">{regionCounts[g]}</span>
                 </button>
               ))}
-              {owner && (
+              {signedIn && (
                 <>
-                  <p className="wa-nav-head">Owner</p>
+                  <p className="wa-nav-head">Account</p>
                   <button type="button" className="wa-nav-item" onClick={signOut}>
                     <WinIcon name="user" className="wa-nav-ico" />
                     Sign out
@@ -481,9 +483,9 @@ export default function GrindApp() {
                   <button type="button" className="wa-btn" onClick={() => copy(picked.url, picked.company)}>
                     Copy link
                   </button>
-                  {owner &&
+                  {signedIn &&
                     (isApplied(picked) ? (
-                      <button type="button" className="wa-btn" disabled={applied.get(normUrl(picked.url))?.pending} onClick={() => unmark(picked)}>
+                      <button type="button" className="wa-btn" disabled={applied.get(urlKey(picked.url))?.pending} onClick={() => unmark(picked)}>
                         Unmark applied
                       </button>
                     ) : (
@@ -515,7 +517,7 @@ export default function GrindApp() {
         )}
       </div>
       {signing && <SignIn onCancel={() => setSigning(false)} />}
-      {logging && owner && (
+      {logging && signedIn && (
         <GrindLogDialog draft={logDraft} setDraft={setLogDraft} roles={feed.roles} apps={apps.rows} onSubmit={logApp}
           onCancel={() => setLogging(false)}
           onShow={() => { setLogging(false); setTab("apps"); setNote({ msg: "It's already in My applications." }); }} />

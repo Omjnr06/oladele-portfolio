@@ -1,9 +1,7 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HEAT } from "../lib/status";
 
-const WEEKS = 26;
-const CELL = 12;
 const GAP = 2;
 
 export const dayKey = (d) => d.toLocaleDateString("en-CA");
@@ -15,8 +13,11 @@ export function appliedDay(row) {
 
 const step = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4);
 
-export function Heatmap({ rows }) {
+export function Heatmap({ rows, weeks: WEEKS = 26, cell: CELL = 12 }) {
   const [hover, setHover] = useState(null);
+  const scroller = useRef(null);
+  // On narrow screens the newest weeks are what matter: start scrolled to the right.
+  useEffect(() => { const el = scroller.current; if (el) el.scrollLeft = el.scrollWidth; }, []);
   const { weeks, months, stats } = useMemo(() => {
     const byDay = new Map();
     for (const r of rows) {
@@ -62,13 +63,13 @@ export function Heatmap({ rows }) {
       months: months.filter((m, i) => m.w <= WEEKS - 3 && (i === 0 || m.w - months[i - 1].w >= 3)),
       stats: { thisWeek: count(weekStart, today), lastWeek: count(lastWeekStart, lastWeekEnd), thirty: count(thirty, today), streak },
     };
-  }, [rows]);
+  }, [rows, WEEKS]);
 
   const width = WEEKS * (CELL + GAP) - GAP;
 
   return (
-    <div className="grid gap-8 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
-      <div className="relative max-w-full overflow-x-auto pb-1 [scrollbar-color:color-mix(in_srgb,var(--color-bright)_15%,transparent)_transparent] [scrollbar-width:thin]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
+      <div ref={scroller} className="relative max-w-full overflow-x-auto pb-1 [scrollbar-color:color-mix(in_srgb,var(--color-bright)_15%,transparent)_transparent] [scrollbar-width:thin]">
         <div className="relative ml-8" style={{ width }}>
           <div className="relative mb-2 h-4 font-mono text-[11px] text-muted">
             {months.map((m) => <span key={`${m.w}-${m.label}`} className="absolute" style={{ left: m.w * (CELL + GAP) }}>{m.label}</span>)}

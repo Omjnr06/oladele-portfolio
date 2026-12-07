@@ -36,6 +36,16 @@ export async function listApplications() {
   return j.items.map(toRow);
 }
 
+/** Status changes (oldest first), for the dashboard's timing insights. Never throws: no history is fine. */
+export async function listEvents() {
+  try {
+    const j = await call(`${BASE}/events`);
+    return j.events.map((e) => ({ id: e.application_id, from: e.from_status, to: e.to_status, at: e.at }));
+  } catch {
+    return [];
+  }
+}
+
 const clip = (s, n) => (s ? String(s).trim().slice(0, n) : null);
 
 /** Board role -> new application. Resolves to the saved row; if the link was already tracked, to that row's id. */
