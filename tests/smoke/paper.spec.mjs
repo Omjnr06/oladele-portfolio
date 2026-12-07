@@ -4,6 +4,11 @@ import { profile } from "../../src/content/profile.js";
 
 const nav = (page) => page.getByRole("navigation", { name: "Site" });
 const attrs = (page) => page.evaluate(() => ({ ...document.documentElement.dataset }));
+// BookFlip installs window.__omjBookGo in the same effect that adds its click handler,
+// so once it exists a click turns the page instead of doing a plain navigation.
+const bookReady = (page) => page.waitForFunction(() => typeof window.__omjBookGo === "function", null, { timeout: 15_000 });
+const flipping = (page) => page.evaluate(() => document.documentElement.hasAttribute("data-book-flip"));
+const SLOW = { timeout: 15_000 };
 
 test("paper is public: a theme link applies it with no preview flag", async ({ page }) => {
   await page.goto("/?theme=paper-cream");
@@ -22,7 +27,9 @@ test("modern hides paper extras and never downloads the handwriting font", async
   page.on("request", (r) => r.resourceType() === "font" && fonts.push(r.url()));
   await asTerminal(page);
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  // Home keeps the network busy under load; every font the page will use is requested by the time fonts are ready.
+  await page.waitForLoadState("load");
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
   await expect(page.getByText(profile.marginNotes.home, { exact: true })).toBeHidden();
   await expect(page.locator(".written-name").first()).toBeHidden();
   expect(fonts.length).toBeLessThanOrEqual(2);
@@ -38,31 +45,32 @@ test("notebook tabs sit on the left edge on desktop", async ({ page }, info) => 
 
 test("paper navigation zooms out to the book and turns the page", async ({ page }) => {
   await page.goto("/resume?preview=paper&theme=paper-cream");
-  await page.waitForLoadState("networkidle");
-  const seen = await page.evaluate(async () => {
-    let book = false;
+  await bookReady(page);
+  const early = await page.evaluate(() => {
+    window.__sawBook = false;
     new MutationObserver(() => {
-      if (document.documentElement.hasAttribute("data-book-flip")) book = true;
+      if (document.documentElement.hasAttribute("data-book-flip")) window.__sawBook = true;
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-book-flip"] });
     const a = [...document.querySelectorAll('nav[aria-label="Site"] a')].find((x) => x.getAttribute("href") === "/#home");
     a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
-    const early = document.documentElement.hasAttribute("data-book-flip");
-    for (let i = 0; i < 40 && (document.documentElement.hasAttribute("data-book-flip") || location.pathname !== "/"); i++) await new Promise((r) => setTimeout(r, 100));
-    return { early, book, path: location.pathname, still: document.documentElement.hasAttribute("data-book-flip") };
+    return document.documentElement.hasAttribute("data-book-flip");
   });
-  expect(seen).toEqual({ early: false, book: true, path: "/", still: false });
+  expect(early).toBe(false);
+  await expect.poll(() => page.evaluate(() => window.__sawBook), SLOW).toBe(true);
+  await expect.poll(() => page.evaluate(() => location.pathname), SLOW).toBe("/");
+  await expect.poll(() => flipping(page), SLOW).toBe(false);
   await expect(page.locator(".cd-veil")).toHaveCount(0);
 });
 
 test("back button in paper returns without the old sheet turn", async ({ page }) => {
   await page.goto("/resume?preview=paper&theme=paper-cream");
-  await page.waitForLoadState("networkidle");
+  await bookReady(page);
   await page.evaluate(() => {
     const a = [...document.querySelectorAll('nav[aria-label="Site"] a')].find((x) => x.getAttribute("href") === "/#home");
     a.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
   });
-  await expect(page).toHaveURL(/\/#home$/);
-  await expect.poll(() => page.evaluate(() => document.documentElement.hasAttribute("data-book-flip"))).toBe(false);
+  await expect(page).toHaveURL(/\/#home$/, SLOW);
+  await expect.poll(() => flipping(page), SLOW).toBe(false);
   await page.goBack();
   await expect(page).toHaveURL(/\/resume/);
   await expect(page.locator(".flip-sheet")).toHaveCount(0);
@@ -72,7 +80,7 @@ test("back button in paper returns without the old sheet turn", async ({ page })
 test("inner pages in paper turn a single page, only home gets the notebook", async ({ page }, info) => {
   test.skip(info.project.name !== "smoke-desktop", "desktop tabs");
   await page.goto("/resume?theme=paper-cream");
-  await page.waitForLoadState("networkidle");
+  await bookReady(page);
   await page.evaluate(() => {
     window.__seen = [];
     new MutationObserver(() => {
@@ -177,10 +185,10 @@ test("music becomes a sketchbook in paper and stays dark in modern", async ({ pa
     });
   await page.goto("/music?theme=paper-cream");
   await expect(page.locator(".mv-clip-node, .mvm-card").first()).toBeVisible();
-  expect(await look()).toEqual({ bg: "rgb(246, 241, 231)", frame: "rgb(251, 249, 243)" });
+  await expect.poll(look, SLOW).toEqual({ bg: "rgb(246, 241, 231)", frame: "rgb(251, 249, 243)" });
   await page.goto("/music?theme=modern-cyan");
   await expect(page.locator(".mv-clip-node, .mvm-card").first()).toBeVisible();
-  expect((await look()).bg).not.toBe("rgb(246, 241, 231)");
+  await expect.poll(async () => (await look()).bg, SLOW).not.toBe("rgb(246, 241, 231)");
 });
 
 test("switching to a pack plays its boot once per session", async ({ page }, info) => {
