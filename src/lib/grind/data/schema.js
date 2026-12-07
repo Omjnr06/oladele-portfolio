@@ -73,6 +73,8 @@ export const settings = z.strictObject({
     }),
 });
 
+export const peekRequest = z.strictObject({ url: z.string().trim().min(1).max(2000) });
+
 export const uuid = z.uuid();
 
 export function parse(schema, value) {

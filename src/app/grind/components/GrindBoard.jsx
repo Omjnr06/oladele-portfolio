@@ -397,7 +397,7 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
             <FreshList key={toQuery(live)} groups={groups} ctx={ctx} />
           )}
 
-          {owner && <Dashboard rows={applied.rows} error={applied.error} loading={applied.loading} onRetry={loadApplied} onStatusChange={setStatus} saving={saving} onLog={logApp} />}
+          {owner && <Dashboard rows={applied.rows} error={applied.error} loading={applied.loading} onRetry={loadApplied} onStatusChange={setStatus} saving={saving} onLog={logApp} roles={roles} />}
 
           <Account account={account} canSignIn={canSignIn} />
         </div>

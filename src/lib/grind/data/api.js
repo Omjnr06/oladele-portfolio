@@ -1,8 +1,25 @@
 // What each /api/grind route does once makeRoute (http.js) has let the request through.
 import * as applications from "./applications.js";
 import * as settings from "./settings.js";
-import { applicationPatch, newApplication, parse, settings as settingsSchema, uuid } from "./schema.js";
+import { applicationPatch, newApplication, parse, peekRequest, settings as settingsSchema, uuid } from "./schema.js";
 import { HttpError } from "./tx.js";
+import { peek } from "../peek.js";
+
+// Link reads per person per minute. Kept in memory, so it's per server instance: a brake on
+// runaway clients, not a hard quota (only signed-in people can reach it at all).
+export const PEEK_PER_MIN = 20;
+const peeks = new Map();
+export function peekAllowed(userId, now = Date.now()) {
+  const recent = (peeks.get(userId) || []).filter((t) => now - t < 60_000);
+  if (recent.length >= PEEK_PER_MIN) {
+    peeks.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  peeks.set(userId, recent);
+  if (peeks.size > 5000) peeks.delete(peeks.keys().next().value);
+  return true;
+}
 
 function idOf(params) {
   const r = uuid.safeParse(params?.id);
@@ -31,4 +48,10 @@ export const api = {
   },
   getSettings: async ({ tx }) => ({ settings: await settings.get(tx) }),
   saveSettings: async ({ tx, body }) => ({ settings: await settings.save(tx, parse(settingsSchema, body)) }),
+  // No database: runs with makeRoute(..., { db: false }). `read` is swappable for tests.
+  peekLink: async ({ body, user }, read = peek) => {
+    const { url } = parse(peekRequest, body);
+    if (!peekAllowed(user.id)) throw new HttpError(429, "SLOW_DOWN", "Too many links at once. Wait a minute and try again.");
+    return { found: await read(url) };
+  },
 };

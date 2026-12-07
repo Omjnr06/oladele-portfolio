@@ -62,6 +62,16 @@ export async function addApplication(body) {
   return toRow(j.item);
 }
 
+/** Ask the server to read a posting link: { company?, role?, location? }. Empty on any failure. */
+export async function peekLink(url, signal) {
+  try {
+    const j = await call("/api/grind/peek", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ url }), signal });
+    return j.found || {};
+  } catch {
+    return {};
+  }
+}
+
 export const removeApplication =(id) => call(`${BASE}/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 export const restoreApplication = (id) => call(`${BASE}/${encodeURIComponent(id)}/restore`, { method: "POST" });
