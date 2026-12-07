@@ -1,0 +1,65 @@
+// Browser side of /api/grind/applications. Rows come back in the shape the board, dashboard and
+// Windows app already use (dateApplied, created), so the UI didn't have to change.
+
+const BASE = "/api/grind/applications";
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+const toRow = (a) => ({
+  id: a.id,
+  company: a.company,
+  role: a.role || "",
+  location: a.location || "",
+  link: a.link || "",
+  source: a.source || "",
+  status: a.status,
+  notes: a.notes || "",
+  dateApplied: a.date_applied,
+  created: a.created_at,
+});
+
+async function call(url, init) {
+  const res = await fetch(url, { cache: "no-store", ...init });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(j.error?.message || `Something went wrong (HTTP ${res.status}).`);
+    err.code = j.error?.code;
+    err.id = j.error?.id;
+    err.status = res.status;
+    throw err;
+  }
+  return j;
+}
+
+export async function listApplications() {
+  const j = await call(BASE);
+  return j.items.map(toRow);
+}
+
+const clip = (s, n) => (s ? String(s).trim().slice(0, n) : null);
+
+/** Board role -> new application. Resolves to the saved row; if the link was already tracked, to that row's id. */
+export async function addFromRole(r) {
+  const body = {
+    company: clip(r.company, 200) || "Unknown company",
+    role: clip(r.title, 300),
+    location: clip(r.location, 300),
+    link: /^https?:\/\//i.test(r.url || "") ? clip(r.url, 2000) : null,
+    source: clip(r.source, 100),
+  };
+  try {
+    const j = await call(BASE, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
+    return toRow(j.item);
+  } catch (e) {
+    if (e.code === "ALREADY_TRACKED" && e.id) return { ...body, id: e.id, already: true, status: "Applied", dateApplied: null };
+    throw e;
+  }
+}
+
+export const removeApplication = (id) => call(`${BASE}/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+export const restoreApplication = (id) => call(`${BASE}/${encodeURIComponent(id)}/restore`, { method: "POST" });
+
+export async function setApplicationStatus(id, status) {
+  const j = await call(`${BASE}/${encodeURIComponent(id)}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ status }) });
+  return toRow(j.item);
+}

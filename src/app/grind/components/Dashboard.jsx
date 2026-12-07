@@ -21,7 +21,7 @@ function Stat({ label, value, format, sub }) {
   );
 }
 
-export function Dashboard({ rows, error, loading, onRetry, onLock, onStatusChange, saving }) {
+export function Dashboard({ rows, error, loading, onRetry, onStatusChange, saving }) {
   const [picked, setPicked] = useState([]);
   const [sort, setSort] = useState("stage");
   const [limit, setLimit] = useState(25);
@@ -56,16 +56,15 @@ export function Dashboard({ rows, error, loading, onRetry, onLock, onStatusChang
     <section id="applications" aria-labelledby="dash-h" className="mt-24 scroll-mt-[calc(var(--controls-h,0px)+16px)] border-t border-line pt-12">
       <div className="mb-8 flex flex-wrap items-end gap-4">
         <div>
-          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-accent-2">{"// private · this device only"}</p>
+          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-accent-2">{"// private · your account"}</p>
           <h2 id="dash-h" tabIndex={-1} className="outline-none text-[clamp(1.75rem,4vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-fg">Your applications</h2>
         </div>
         <div className="ml-auto flex gap-2">
           <button type="button" onClick={onRetry} className={btn}>Refresh</button>
-          <button type="button" onClick={onLock} className={btn}>Lock this device</button>
         </div>
       </div>
 
-      {error && <p className="py-4 text-sm text-err-soft">Couldn&apos;t load applications: {error.replace(/\.$/, "")}. Check that NOTION_TOKEN and NOTION_DB_ID are set in Vercel, then refresh.</p>}
+      {error && <p className="py-4 text-sm text-err-soft">Couldn&apos;t load applications: {error.replace(/\.$/, "")}. Refresh to try again.</p>}
       {loading && !rows && (
         <div aria-hidden className="grid gap-6">
           <div className="h-16 w-2/3 animate-pulse rounded-[10px] bg-panel motion-reduce:animate-none" />

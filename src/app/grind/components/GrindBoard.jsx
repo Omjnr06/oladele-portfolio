@@ -12,8 +12,8 @@ import { Dashboard } from "./Dashboard";
 import { Ticker } from "./Ticker";
 import { Kbd } from "./Kbd";
 import { ACTIVE } from "../lib/status";
+import { addFromRole, listApplications, removeApplication, setApplicationStatus } from "../lib/applications";
 import { Toast } from "./Toast";
-import { Terminal } from "./Terminal";
 import { Account } from "./Account";
 import SiteNav from "../../components/SiteNav";
 import WrittenName from "../../components/paper/WrittenName";
@@ -31,7 +31,7 @@ function LiveDot({ live }) {
   );
 }
 
-export default function GrindBoard({ feed, owner, account, initial, unlockStatus }) {
+export default function GrindBoard({ feed, owner, account, canSignIn, initial }) {
   const router = useRouter();
   const { generatedAt, error: feedError } = feed;
   const roles = useMemo(() => hydrateRows(feed.rows), [feed.rows]);
@@ -88,34 +88,8 @@ export default function GrindBoard({ feed, owner, account, initial, unlockStatus
   }, [router]);
 
   useEffect(() => {
-    if (unlockStatus === "failed") showToast({ msg: "That key didn't match. Type it at the omj@grind prompt at the bottom of the page instead.", error: true });
-    if (unlockStatus === "unconfigured") showToast({ msg: "The server has no DASHBOARD_SECRET set. Add it in Vercel and redeploy.", error: true });
-  }, [unlockStatus, showToast]);
-
-  useEffect(() => {
-    if (owner) return;
-    let legacy = null;
-    try { legacy = localStorage.getItem("grind_key"); } catch {}
-    if (!legacy) return;
-    fetch("/api/grind/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: legacy }) })
-      .then(async (r) => {
-        if (r.ok) {
-          try { localStorage.removeItem("grind_key"); } catch {}
-          router.refresh();
-          return;
-        }
-        const j = await r.json().catch(() => ({}));
-        if (sessionStorage.getItem("grind_legacy_warned")) return;
-        sessionStorage.setItem("grind_legacy_warned", "1");
-        showToast({ msg: j.code === "unconfigured" ? "The server has no DASHBOARD_SECRET set. Add it in Vercel and redeploy." : "The key saved on this device no longer matches. Type your current key at the omj@grind prompt below.", error: true });
-      })
-      .catch(() => {});
-  }, [owner, router, showToast]);
-
-  useEffect(() => {
     const qs = toQuery({ ...f, q });
     const current = new URLSearchParams(window.location.search);
-    current.delete("unlock");
     if (current.toString().replaceAll("%2C", ",") === qs.slice(1)) return;
     const t = setTimeout(() => window.history.replaceState(null, "", `${window.location.pathname}${qs}`), 0);
     return () => clearTimeout(t);
@@ -132,13 +106,11 @@ export default function GrindBoard({ feed, owner, account, initial, unlockStatus
   const loadApplied = useCallback(async () => {
     setApplied((a) => ({ ...a, loading: true, error: null }));
     try {
-      const res = await fetch("/api/applied", { cache: "no-store" });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
-      setApplied({ rows: j.rows, error: null, loading: false });
+      const rows = await listApplications();
+      setApplied({ rows, error: null, loading: false });
       setAppliedMap((old) => {
         const m = new Map();
-        for (const r of j.rows) if (r.link) m.set(normUrl(r.link), { id: r.id, status: r.status, dateApplied: r.dateApplied });
+        for (const r of rows) if (r.link) m.set(normUrl(r.link), { id: r.id, status: r.status, dateApplied: r.dateApplied });
         for (const [k, v] of old) if (v.pending) m.set(k, v);
         return m;
       });
@@ -157,8 +129,7 @@ export default function GrindBoard({ feed, owner, account, initial, unlockStatus
     setAppliedMap((m) => { const n = new Map(m); n.delete(k); return n; });
     setApplied((a) => ({ ...a, rows: a.rows?.filter((x) => x.id !== entry.id) ?? a.rows }));
     try {
-      const res = await fetch(`/api/applied?id=${encodeURIComponent(entry.id)}`, { method: "DELETE" });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error);
+      await removeApplication(entry.id);
       showToast({ msg: `Unmarked ${r.company}.` });
     } catch (e) {
       setAppliedMap((m) => new Map(m).set(k, entry));
@@ -171,22 +142,21 @@ export default function GrindBoard({ feed, owner, account, initial, unlockStatus
     if (mapRef.current.has(k)) return;
     setAppliedMap((m) => new Map(m).set(k, { pending: true, status: "Applied" }));
     try {
-      const res = await fetch("/api/applied", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ company: r.company, role: r.title, location: r.location, link: r.url, source: r.source }),
-      });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.error);
-      const entry = { id: j.id, status: "Applied", dateApplied: j.dateApplied };
+      const row = await addFromRole(r);
+      if (row.already) {
+        await loadApplied();
+        showToast({ msg: `You were already tracking ${r.company}.` });
+        return;
+      }
+      const entry = { id: row.id, status: row.status, dateApplied: row.dateApplied };
       setAppliedMap((m) => new Map(m).set(k, entry));
-      setApplied((a) => ({ ...a, rows: a.rows ? [{ id: j.id, company: r.company, role: r.title, location: r.location, link: r.url, source: r.source, status: "Applied", dateApplied: j.dateApplied }, ...a.rows] : a.rows }));
+      setApplied((a) => ({ ...a, rows: a.rows ? [row, ...a.rows] : a.rows }));
       showToast({ msg: `Marked ${r.company} as applied.`, action: { label: "Undo", run: () => unmark(r, entry) } });
     } catch (e) {
       setAppliedMap((m) => { const n = new Map(m); n.delete(k); return n; });
-      showToast({ msg: `Couldn't save ${r.company} to Notion${e.message ? ` (${e.message})` : ""}. Try again.`, error: true });
+      showToast({ msg: `Couldn't save ${r.company}${e.message ? ` (${e.message})` : ""}. Try again.`, error: true });
     }
-  }, [showToast, unmark]);
+  }, [showToast, unmark, loadApplied]);
 
   const onUndo = useCallback((r) => {
     const entry = mapRef.current.get(normUrl(r.url));
@@ -207,9 +177,7 @@ export default function GrindBoard({ feed, owner, account, initial, unlockStatus
     patchRows(status); patchMap(status);
     setSaving((x) => ({ ...x, [row.id]: true }));
     try {
-      const res = await fetch(`/api/applied?id=${encodeURIComponent(row.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error);
+      await setApplicationStatus(row.id, status);
       if (!quiet) showToast({ msg: `${row.company} moved to ${status}.`, action: { label: "Undo", run: () => setStatus({ ...row, status }, prev, { quiet: true }) } });
     } catch (e) {
       patchRows(prev); patchMap(prev);
@@ -296,13 +264,6 @@ export default function GrindBoard({ feed, owner, account, initial, unlockStatus
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [owner, roleById, mark, copyLink, jumpToApps]);
-
-  const lock = async () => {
-    await fetch("/api/grind/unlock", { method: "DELETE" }).catch(() => {});
-    setApplied({ rows: null, error: null, loading: false });
-    setAppliedMap(new Map());
-    router.refresh();
-  };
 
   const ctx = { now, since, owner, openId, onToggle, onMark: mark, onUndo, onCopy: copyLink, appliedFor };
   const isLive = genTs && now - genTs < 45 * 6e4;
@@ -412,11 +373,9 @@ export default function GrindBoard({ feed, owner, account, initial, unlockStatus
             <FreshList key={toQuery(live)} groups={groups} ctx={ctx} />
           )}
 
-          {owner && <Dashboard rows={applied.rows} error={applied.error} loading={applied.loading} onRetry={loadApplied} onLock={lock} onStatusChange={setStatus} saving={saving} />}
+          {owner && <Dashboard rows={applied.rows} error={applied.error} loading={applied.loading} onRetry={loadApplied} onStatusChange={setStatus} saving={saving} />}
 
-          <Account account={account} />
-
-          <Terminal owner={owner} onUnlocked={() => { try { localStorage.removeItem("grind_key"); } catch {} showToast({ msg: "Unlocked on this device for a year." }); router.refresh(); }} />
+          <Account account={account} canSignIn={canSignIn} />
         </div>
         <Toast toast={toast} onDismiss={dismiss} />
         </div>
