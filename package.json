@@ -10,6 +10,7 @@
     "gen-media": "node scripts/gen-media.mjs",
     "compress-media": "node scripts/compress-media.mjs",
     "theatre-media": "node scripts/theatre-media.mjs",
+    "test:data": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 \"tests/data/*.test.mjs\"",
     "test:smoke": "playwright test --project=smoke-desktop --project=smoke-phone",
     "test:visual": "playwright test --project=visual",
     "test:visual:baseline": "playwright test --project=visual --update-snapshots",
@@ -29,7 +30,8 @@
     "pg": "^8.23.1",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "react-zoom-pan-pinch": "^4.0.4"
+    "react-zoom-pan-pinch": "^4.0.4",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
