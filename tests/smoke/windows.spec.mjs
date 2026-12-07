@@ -565,7 +565,7 @@ test("selected clips play together in vlc", async ({ page }, info) => {
   await expect(player(page).getByRole("listbox", { name: "Playlist" }).getByRole("option")).toHaveCount(2);
 });
 
-test("grind in windows: public view hides top companies, owner signs in and tracks applications", async ({ page }, info) => {
+test("grind in windows: public view hides top companies, sign-in goes to Grind, owner tracks applications", async ({ page }, info) => {
   desktopOnly(info);
   let owner = false;
   const now = Date.now();
@@ -573,19 +573,14 @@ test("grind in windows: public view hides top companies, owner signs in and trac
     ["A", "swe", "Stripe", "Software Engineer Intern", "San Francisco, CA", ["Bay Area"], "Summer 2027", "simplify", "https://example.com/stripe", now - 36e5],
     ["B", "pm", "Acme", "Product Manager Intern", "Toronto, ON", ["Toronto"], "Summer 2027", "simplify", "https://example.com/acme", now - 72e5],
   ];
-  const applied = [{ id: "n1", company: "Stripe", role: "Software Engineer Intern", location: "San Francisco, CA", link: "https://example.com/stripe", status: "Applied", dateApplied: "2026-11-20" }];
+  const stripe = { id: "n1", company: "Stripe", role: "Software Engineer Intern", location: "San Francisco, CA", link: "https://example.com/stripe", source: "simplify", status: "Applied", notes: null, date_applied: "2026-11-20", created_at: "2026-11-20T12:00:00Z" };
   await page.route("**/api/grind/feed", (r) => r.fulfill({ json: { generatedAt: new Date(now).toISOString(), rows, error: null, owner } }));
-  await page.route("**/api/grind/unlock", async (r) => {
-    const key = r.request().postDataJSON()?.key;
-    if (key !== "right") return r.fulfill({ status: 401, json: { error: "That key doesn't match." } });
-    owner = true;
-    return r.fulfill({ json: { ok: true } });
-  });
-  await page.route("**/api/applied**", (r) => {
+  await page.route("**/api/grind/applications**", (r) => {
     const m = r.request().method();
-    if (m === "GET") return r.fulfill({ json: { rows: applied } });
-    if (m === "POST") return r.fulfill({ json: { id: "n2", dateApplied: "2026-11-25" } });
-    return r.fulfill({ json: { ok: true } });
+    if (m === "GET") return r.fulfill({ json: { items: [stripe] } });
+    if (m === "POST") return r.fulfill({ json: { item: { ...stripe, ...r.request().postDataJSON(), id: "n2", role: "Product Manager Intern", date_applied: "2026-11-25" } } });
+    if (m === "PATCH") return r.fulfill({ json: { item: { ...stripe, ...r.request().postDataJSON() } } });
+    return r.fulfill({ json: { item: stripe, undo: true } });
   });
   await ready(page, "/grind");
   const g = win(page, "Grind");
@@ -601,11 +596,13 @@ test("grind in windows: public view hides top companies, owner signs in and trac
   await search.press("Enter");
   await expect(search).toHaveValue("");
   const dlg = g.getByRole("dialog");
-  await dlg.getByPlaceholder("Owner key").fill("wrong");
-  await dlg.getByRole("button", { name: "OK" }).click();
-  await expect(dlg.getByRole("alert")).toHaveText("That key doesn't match.");
-  await dlg.getByPlaceholder("Owner key").fill("right");
-  await dlg.getByRole("button", { name: "OK" }).click();
+  await expect(dlg.getByPlaceholder("Owner key")).toHaveCount(0);
+  await dlg.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/grind\/login\?next=%2Fgrind$/);
+
+  owner = true;
+  await ready(page, "/grind");
+  await expect(list.getByRole("option")).toHaveCount(2, { timeout: 25000 });
   await expect(g.getByRole("tab", { name: "My applications" })).toBeVisible();
   await expect(g.getByRole("button", { name: "Top companies" })).toBeVisible();
   await expect(g.locator(".gr-top")).toHaveCount(1);

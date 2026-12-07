@@ -3,6 +3,9 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "rea
 import { REGIONS } from "@/app/grind/lib/normalize";
 import { hydrateRows } from "@/app/grind/lib/rows";
 import { DEFAULTS, ago, filterRoles, normUrl, seasonOptions } from "@/app/grind/lib/filters";
+import { addFromRole, listApplications, removeApplication, setApplicationStatus } from "@/app/grind/lib/applications";
+import { authClient } from "@/lib/grind/auth-client";
+import { useRouter } from "next/navigation";
 import { ACTIVE } from "@/app/grind/lib/status";
 import WinIcon from "../icons";
 import DetailsList from "./DetailsList";
@@ -51,12 +54,8 @@ function useApplications(owner) {
   const [state, setState] = useState({ rows: null, error: null, loading: false });
   const load = useCallback(() => {
     setState((s) => ({ ...s, loading: true, error: null }));
-    fetch("/api/applied", { cache: "no-store" })
-      .then(async (r) => {
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
-        setState({ rows: j.rows, error: null, loading: false });
-      })
+    listApplications()
+      .then((rows) => setState({ rows, error: null, loading: false }))
       .catch((e) => setState((s) => ({ ...s, loading: false, error: e.message })));
   }, []);
   useEffect(() => {
@@ -67,49 +66,26 @@ function useApplications(owner) {
   return [state, setState, load];
 }
 
-function SignIn({ onDone, onCancel }) {
-  const [key, setKey] = useState("");
-  const [state, setState] = useState({ busy: false, error: null });
-
-  const submit = async (e) => {
+// Interim until phase 2.5d's "Log on to Grind" dialog: sends you to the Grind sign-in page.
+function SignIn({ onCancel }) {
+  const router = useRouter();
+  const go = (e) => {
     e.preventDefault();
-    if (!key.trim() || state.busy) return;
-    setState({ busy: true, error: null });
-    try {
-      const res = await fetch("/api/grind/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: key.trim() }) });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
-      onDone();
-    } catch (err) {
-      setState({ busy: false, error: err.message });
-    }
+    router.push("/grind/login?next=%2Fgrind");
   };
-
   return (
     <div className="gr-dlg" role="dialog" aria-modal="true" aria-labelledby="gr-dlg-h" onKeyDown={(e) => e.key === "Escape" && onCancel()}>
-      <form className="gr-dlg-box" onSubmit={submit}>
+      <form className="gr-dlg-box" onSubmit={go}>
         <p id="gr-dlg-h" className="gr-dlg-head">
           Windows Security
         </p>
         <div className="gr-dlg-body">
           <h2>Sign in to Grind</h2>
-          <p className="wa-dim">Enter the owner key to see your applications on this device.</p>
-          <div className="gr-dlg-row">
-            <WinIcon name="user" className="gr-dlg-ico" />
-            <label className="gr-dlg-field">
-              <span className="sr-only">Owner key</span>
-              <input autoFocus type="password" placeholder="Owner key" autoComplete="current-password" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} />
-            </label>
-          </div>
-          {state.error && (
-            <p className="gr-dlg-err" role="alert">
-              {state.error}
-            </p>
-          )}
+          <p className="wa-dim">Grind signs you in with Google or a one-time email link. You&apos;ll continue on the Grind page.</p>
         </div>
         <div className="gr-dlg-foot">
-          <button type="submit" className="wa-btn wa-btn--default" disabled={state.busy || !key.trim()}>
-            {state.busy ? "Checking…" : "OK"}
+          <button type="submit" autoFocus className="wa-btn wa-btn--default">
+            Continue
           </button>
           <button type="button" className="wa-btn" onClick={onCancel}>
             Cancel
@@ -202,8 +178,7 @@ export default function GrindApp() {
     if (!row?.id || row.pending) return;
     setApps((a) => ({ ...a, rows: a.rows.filter((x) => x.id !== row.id) }));
     try {
-      const res = await fetch(`/api/applied?id=${encodeURIComponent(row.id)}`, { method: "DELETE" });
-      if (!res.ok) throw new Error();
+      await removeApplication(row.id);
       setNote({ msg: `Unmarked ${r.company}.` });
     } catch {
       setApps((a) => ({ ...a, rows: [row, ...a.rows] }));
@@ -216,14 +191,14 @@ export default function GrindApp() {
     const tmp = { id: `tmp-${r.id}`, pending: true, company: r.company, role: r.title, location: r.location, link: r.url, source: r.source, status: "Applied", dateApplied: null };
     setApps((a) => ({ ...a, rows: [tmp, ...(a.rows || [])] }));
     try {
-      const res = await fetch("/api/applied", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ company: r.company, role: r.title, location: r.location, link: r.url, source: r.source }),
-      });
-      const j = await res.json();
-      if (!res.ok) throw new Error(j.error);
-      const row = { ...tmp, id: j.id, pending: false, dateApplied: j.dateApplied };
+      const saved = await addFromRole(r);
+      if (saved.already) {
+        setApps((a) => ({ ...a, rows: a.rows.filter((x) => x.id !== tmp.id) }));
+        loadApps();
+        setNote({ msg: `You were already tracking ${r.company}.` });
+        return;
+      }
+      const row = { ...saved, pending: false };
       setApps((a) => ({ ...a, rows: a.rows.map((x) => (x.id === tmp.id ? row : x)) }));
       setNote({
         msg: `Marked ${r.company} as applied.`,
@@ -231,7 +206,7 @@ export default function GrindApp() {
           label: "Undo",
           run: async () => {
             setApps((a) => ({ ...a, rows: a.rows.filter((x) => x.id !== row.id) }));
-            const ok = await fetch(`/api/applied?id=${encodeURIComponent(row.id)}`, { method: "DELETE" }).then((x) => x.ok, () => false);
+            const ok = await removeApplication(row.id).then(() => true, () => false);
             if (!ok) setApps((a) => ({ ...a, rows: [row, ...a.rows] }));
             setNote({ msg: ok ? `Unmarked ${r.company}.` : `Couldn't undo ${r.company}. Try again.` });
           },
@@ -239,7 +214,7 @@ export default function GrindApp() {
       });
     } catch (e) {
       setApps((a) => ({ ...a, rows: a.rows.filter((x) => x.id !== tmp.id) }));
-      setNote({ msg: `Couldn't save ${r.company} to Notion${e.message ? ` (${e.message})` : ""}. Try again.` });
+      setNote({ msg: `Couldn't save ${r.company}${e.message ? ` (${e.message})` : ""}. Try again.` });
     }
   };
 
@@ -249,9 +224,7 @@ export default function GrindApp() {
     patch(status);
     setSaving((x) => ({ ...x, [row.id]: true }));
     try {
-      const res = await fetch(`/api/applied?id=${encodeURIComponent(row.id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.error);
+      await setApplicationStatus(row.id, status);
       if (!quiet) setNote({ msg: `${row.company} moved to ${status}.`, action: { label: "Undo", run: () => setStatus({ ...row, status }, prev, true) } });
     } catch (e) {
       patch(prev);
@@ -265,17 +238,11 @@ export default function GrindApp() {
     }
   };
 
-  const signedIn = () => {
-    setSigning(false);
-    setNote({ msg: "Signed in on this device for a year." });
-    feed.reload();
-  };
-
   const signOut = async () => {
-    await fetch("/api/grind/unlock", { method: "DELETE" }).catch(() => {});
+    await authClient.signOut().catch(() => {});
     setApps({ rows: null, error: null, loading: false });
     setTab("roles");
-    setNote({ msg: "Signed out. Your applications are hidden on this device." });
+    setNote({ msg: "Signed out of Grind." });
     feed.reload();
   };
 
@@ -517,7 +484,7 @@ export default function GrindApp() {
           </button>
         )}
       </div>
-      {signing && <SignIn onDone={signedIn} onCancel={() => setSigning(false)} />}
+      {signing && <SignIn onCancel={() => setSigning(false)} />}
     </div>
   );
 }
