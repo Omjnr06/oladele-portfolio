@@ -33,7 +33,8 @@ test("log an application, change its status, see it in the charts and the histor
   await page.goto("/grind?theme=modern-cyan");
   await page.getByRole("heading", { name: "Open roles" }).waitFor();
   await page.keyboard.press("n");
-  await page.waitForURL("**/grind/applications?log");
+  // the production build writes "?log=", dev writes "?log": both open the form
+  await page.waitForURL(/\/grind\/applications\?log(=|&|$)/);
   const form = page.getByRole("form", { name: "Log an application" });
   await form.getByRole("combobox", { name: "Company" }).fill("Acme Robotics");
   await form.getByRole("combobox", { name: "Role" }).fill("Software Engineer Intern");
