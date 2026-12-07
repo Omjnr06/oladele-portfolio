@@ -24,6 +24,7 @@ async function call(url, init) {
     const err = new Error(j.error?.message || `Something went wrong (HTTP ${res.status}).`);
     err.code = j.error?.code;
     err.id = j.error?.id;
+    err.issues = j.error?.issues;
     err.status = res.status;
     throw err;
   }
@@ -55,7 +56,13 @@ export async function addFromRole(r) {
   }
 }
 
-export const removeApplication = (id) => call(`${BASE}/${encodeURIComponent(id)}`, { method: "DELETE" });
+/** One you log by hand (the Log application form). Throws with e.code "ALREADY_TRACKED" + e.id, or "INVALID" + e.issues. */
+export async function addApplication(body) {
+  const j = await call(BASE, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
+  return toRow(j.item);
+}
+
+export const removeApplication =(id) => call(`${BASE}/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 export const restoreApplication = (id) => call(`${BASE}/${encodeURIComponent(id)}/restore`, { method: "POST" });
 
