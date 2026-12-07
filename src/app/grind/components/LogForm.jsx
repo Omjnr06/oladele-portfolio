@@ -1,0 +1,184 @@
+"use client";
+import { useEffect, useId, useRef, useState } from "react";
+import { STATUSES, metaFor } from "../lib/status";
+import { LIMITS, SOURCES, check, fromIssues, guessFromLink, today, toPayload } from "../lib/logForm";
+import { Chip, Segmented } from "./Controls";
+import { Kbd } from "./Kbd";
+
+const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+// Notion-style property row: label left, value right, the whole row lights up on hover and while you type in it.
+const rowCls = "grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 rounded-md px-3 transition-[background-color] duration-150 hover:bg-bright/[0.04] focus-within:bg-bright/[0.06] sm:grid-cols-[8rem_minmax(0,1fr)]";
+const labelCls = "flex h-10 items-center text-sm text-muted";
+const inputCls = "h-10 w-full min-w-0 bg-transparent text-base text-fg placeholder:text-muted/60 focus:outline-none md:text-sm aria-[invalid=true]:placeholder:text-err-soft/70";
+
+function Row({ id, label, error, children }) {
+  return (
+    <div className={rowCls}>
+      <label htmlFor={id} className={labelCls}>{label}</label>
+      <div className="min-w-0">
+        {children}
+        {error && <p id={`${id}-err`} className="pb-2 text-xs text-err-soft">{error}</p>}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Log an application you found off the board (LinkedIn, an Instagram story, a referral...).
+ * The draft lives in the parent so closing the form by accident doesn't lose what you typed.
+ */
+export function LogForm({ draft, setDraft, onSubmit, onClose, onReveal }) {
+  const uid = useId();
+  const id = (k) => `${uid}-${k}`;
+  const companyRef = useRef(null);
+  const formRef = useRef(null);
+  const [errors, setErrors] = useState({});
+  const [already, setAlready] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const autoCompany = useRef(false);
+
+  useEffect(() => { companyRef.current?.focus(); }, []);
+
+  const set = (patch) => {
+    setDraft((d) => ({ ...d, ...patch }));
+    setErrors((e) => {
+      const n = { ...e };
+      for (const k of Object.keys(patch)) delete n[k];
+      delete n.form;
+      return n;
+    });
+    if ("link" in patch) setAlready(null);
+  };
+
+  // A pasted (or finished) link fills in what it can, but never overwrites something you typed.
+  const applyGuess = (link) => {
+    const g = guessFromLink(link);
+    if (!g.company && !g.source) return;
+    setDraft((d) => {
+      const fill = !!g.company && (!d.company.trim() || autoCompany.current);
+      if (fill) autoCompany.current = true; // same value on a re-run, so safe in an updater
+      return { ...d, company: fill ? g.company : d.company, source: g.source && !d.source ? g.source : d.source };
+    });
+    if (g.company) setErrors(({ company, ...rest }) => rest);
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const problems = check(draft);
+    setErrors(problems);
+    if (Object.keys(problems).length) {
+      formRef.current?.querySelector(`#${CSS.escape(id(Object.keys(problems)[0]))}`)?.focus();
+      return;
+    }
+    setBusy(true);
+    try {
+      await onSubmit(toPayload(draft));
+      autoCompany.current = false;
+    } catch (err) {
+      if (err.code === "ALREADY_TRACKED") setAlready(err.id || true);
+      else if (err.code === "INVALID") setErrors(fromIssues(err.issues));
+      else setErrors({ form: `Couldn't save it${err.message ? ` (${err.message.replace(/\.$/, "")})` : ""}. Try again.` });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      formRef.current?.requestSubmit();
+    }
+  };
+
+  const err = (k) => (errors[k] ? { "aria-invalid": true, "aria-describedby": `${id(k)}-err` } : {});
+
+  return (
+    <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} noValidate aria-labelledby={id("h")}
+      className="rounded-[10px] border border-line bg-panel/60 p-2">
+      <div className="flex items-center justify-between px-3 pb-2 pt-2">
+        <h3 id={id("h")} className="text-sm font-semibold text-fg">Log an application</h3>
+        <span className="hidden font-mono text-[11px] text-muted md:inline"><Kbd>esc</Kbd> to close</span>
+      </div>
+
+      <div className="grid gap-1">
+        <Row id={id("company")} label="Company" error={errors.company}>
+          <input ref={companyRef} id={id("company")} value={draft.company} maxLength={LIMITS.company} autoComplete="off" required
+            onChange={(e) => { autoCompany.current = false; set({ company: e.target.value }); }}
+            placeholder="Who did you apply to?" className={inputCls} {...err("company")} />
+        </Row>
+        <Row id={id("role")} label="Role" error={errors.role}>
+          <input id={id("role")} value={draft.role} maxLength={LIMITS.role} autoComplete="off"
+            onChange={(e) => set({ role: e.target.value })} placeholder="Software Engineering Intern" className={inputCls} {...err("role")} />
+        </Row>
+        <Row id={id("link")} label="Link" error={errors.link}>
+          <input id={id("link")} type="url" inputMode="url" value={draft.link} maxLength={LIMITS.link} autoComplete="off" spellCheck={false}
+            onChange={(e) => { set({ link: e.target.value }); if (e.nativeEvent.inputType === "insertFromPaste") applyGuess(e.target.value); }}
+            onBlur={(e) => applyGuess(e.target.value)}
+            placeholder="Paste the posting link" className={inputCls} {...err("link")} />
+          {already && (
+            <p role="status" className="flex flex-wrap items-center gap-x-2 pb-2 text-xs text-accent-2-300">
+              You&apos;re already tracking this link.
+              {already !== true && (
+                <button type="button" onClick={() => onReveal(already)} className={`h-8 rounded-md px-2 font-medium text-accent hover:bg-accent/10 ${focusRing}`}>Show it</button>
+              )}
+            </p>
+          )}
+        </Row>
+        <Row id={id("location")} label="Location" error={errors.location}>
+          <input id={id("location")} value={draft.location} maxLength={LIMITS.location} autoComplete="off"
+            onChange={(e) => set({ location: e.target.value })} placeholder="Toronto, ON or Remote" className={inputCls} {...err("location")} />
+        </Row>
+        <div className={rowCls}>
+          <span id={id("source")} className={labelCls}>Found via</span>
+          <div className="min-w-0 py-1">
+            <div role="group" aria-labelledby={id("source")} className="flex flex-wrap items-center gap-2 py-1">
+              {SOURCES.map((s) => (
+                <Chip key={s} tone="private" active={draft.source === s} onClick={() => set({ source: draft.source === s ? "" : s })}>{s}</Chip>
+              ))}
+            </div>
+            {draft.source === "Other" && (
+              <input id={id("sourceOther")} aria-label="Where you found it" value={draft.sourceOther} maxLength={LIMITS.source} autoComplete="off"
+                onChange={(e) => set({ sourceOther: e.target.value })} placeholder="Handshake, a career fair, Discord…" className={inputCls} {...err("sourceOther")} />
+            )}
+            {errors.sourceOther && <p id={`${id("sourceOther")}-err`} className="pb-2 text-xs text-err-soft">{errors.sourceOther}</p>}
+          </div>
+        </div>
+        <div className={rowCls}>
+          <span className={labelCls}>Status</span>
+          <div className="min-w-0 py-1 md:w-fit">
+            <Segmented wrap id={id("status")} label="Status" value={draft.status} onChange={(v) => set({ status: v })}
+              options={STATUSES.map((s) => ({ value: s, label: metaFor(s).label }))} />
+          </div>
+        </div>
+        <Row id={id("date")} label="Applied" error={errors.date}>
+          <input id={id("date")} type="date" value={draft.date} max={today()} min="2000-01-01"
+            onChange={(e) => set({ date: e.target.value })} className={`${inputCls} [color-scheme:dark] paper:[color-scheme:light]`} {...err("date")} />
+        </Row>
+        <Row id={id("notes")} label="Notes" error={errors.notes}>
+          <textarea id={id("notes")} value={draft.notes} maxLength={LIMITS.notes} rows={3}
+            onChange={(e) => set({ notes: e.target.value })} placeholder="Referral name, recruiter, what stood out…"
+            className={`${inputCls} h-auto min-h-20 resize-y py-2 leading-relaxed`} {...err("notes")} />
+        </Row>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-line px-3 pt-3 pb-1">
+        {errors.form && <p role="alert" className="mr-auto text-sm text-err-soft">{errors.form}</p>}
+        <span className="mr-auto hidden font-mono text-[11px] text-muted lg:inline"><Kbd>ctrl</Kbd><Kbd>↵</Kbd> from notes</span>
+        <button type="button" onClick={onClose}
+          className={`h-10 rounded-lg px-4 text-sm text-muted transition-[color,transform] duration-150 hover:text-fg active:scale-[0.97] ${focusRing}`}>
+          Cancel
+        </button>
+        <button type="submit" disabled={busy}
+          className={`flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-ink transition-[filter,transform,opacity] duration-150 hover:brightness-110 active:scale-[0.97] disabled:cursor-wait disabled:opacity-70 ${focusRing}`}>
+          {busy ? "Logging…" : "Log application"}
+          {!busy && <span aria-hidden className="hidden font-mono text-[11px] opacity-70 md:inline">↵</span>}
+        </button>
+      </div>
+    </form>
+  );
+}

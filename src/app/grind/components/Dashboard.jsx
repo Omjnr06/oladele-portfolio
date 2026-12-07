@@ -1,11 +1,15 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, m as motion } from "framer-motion";
 import { HIERARCHY, RESPONDED, metaFor, rankOf } from "../lib/status";
 import { Chip, Search, Segmented } from "./Controls";
 import { Pipeline } from "./Pipeline";
 import { Heatmap } from "./Heatmap";
 import { StatusMenu } from "./StatusMenu";
 import { Ticker } from "./Ticker";
+import { Kbd } from "./Kbd";
+import { LogForm } from "./LogForm";
+import { emptyDraft } from "../lib/logForm";
 
 const btn = "h-10 rounded-lg border border-line px-4 text-sm text-muted transition-[color,border-color,transform] duration-150 hover:border-line-strong hover:text-fg active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -21,11 +25,19 @@ function Stat({ label, value, format, sub }) {
   );
 }
 
-export function Dashboard({ rows, error, loading, onRetry, onStatusChange, saving }) {
+const enter = { type: "spring", stiffness: 500, damping: 40 };
+const dateOf = (r) => r.dateApplied || r.created || "";
+const ordered = (rows, sort) => rows.sort((a, b) => (sort === "stage" ? rankOf(a.status) - rankOf(b.status) : 0) || dateOf(b).localeCompare(dateOf(a)));
+
+export function Dashboard({ rows, error, loading, onRetry, onStatusChange, saving, onLog }) {
   const [picked, setPicked] = useState([]);
   const [sort, setSort] = useState("stage");
   const [limit, setLimit] = useState(25);
   const [query, setQuery] = useState("");
+  const [logOpen, setLogOpen] = useState(false);
+  const [draft, setDraft] = useState(emptyDraft);
+  const [fresh, setFresh] = useState(null);
+  const logBtn = useRef(null);
   const search = (v) => { setQuery(v); setLimit(25); };
   const toggle = (s) => { setPicked((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s])); setLimit(25); };
   const only = (s) => { setPicked(s ? [s] : []); setLimit(25); };
@@ -46,11 +58,57 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
       const hay = `${r.company} ${r.role} ${r.location}`.toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
-    const date = (r) => r.dateApplied || r.created || "";
-    return out.sort((a, b) => (sort === "stage" ? rankOf(a.status) - rankOf(b.status) : 0) || date(b).localeCompare(date(a)));
+    return ordered(out, sort);
   }, [rows, picked, sort, query]);
   const statusText = picked.length === 1 ? `with status ${metaFor(picked[0]).label}` : picked.length ? "with those statuses" : "";
   const extra = Object.keys(counts).filter((s) => !HIERARCHY.includes(s));
+
+  const openLog = useCallback(() => {
+    setLogOpen(true);
+    const el = document.getElementById("applications");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (el && el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }, []);
+  const closeLog = useCallback(() => {
+    setLogOpen(false);
+    requestAnimationFrame(() => logBtn.current?.focus({ preventScroll: true }));
+  }, []);
+
+  // Show a row: clear whatever would hide it, then light it up for a moment.
+  const reveal = useCallback((id, all = rows) => {
+    const at = ordered([...(all || [])], sort).findIndex((r) => r.id === id);
+    setPicked([]);
+    setQuery("");
+    setLimit((l) => Math.max(l, at + 1));
+    setFresh({ id, at: Date.now() }); // a new object each time, so revealing the same row again restarts the glow
+  }, [rows, sort]);
+  useEffect(() => {
+    if (!fresh) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => document.querySelector(`[data-app="${CSS.escape(fresh.id)}"]`)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }));
+    const t = setTimeout(() => setFresh(null), 2400);
+    return () => clearTimeout(t);
+  }, [fresh]);
+
+  const submitLog = useCallback(async (body) => {
+    const row = await onLog(body);
+    setDraft(emptyDraft());
+    closeLog();
+    reveal(row.id, [row, ...(rows || [])]);
+  }, [onLog, reveal, rows, closeLog]);
+
+  // N opens the form from anywhere on the board (not while typing).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== "n" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+      e.preventDefault();
+      openLog();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openLog]);
 
   return (
     <section id="applications" aria-labelledby="dash-h" className="mt-24 scroll-mt-[calc(var(--controls-h,0px)+16px)] border-t border-line pt-12">
@@ -61,8 +119,29 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
         </div>
         <div className="ml-auto flex gap-2">
           <button type="button" onClick={onRetry} className={btn}>Refresh</button>
+          <button ref={logBtn} type="button" aria-expanded={logOpen} onClick={() => (logOpen ? closeLog() : openLog())}
+            className="group flex h-10 items-center gap-2 rounded-lg border border-accent-2/40 bg-accent-2/10 px-4 text-sm font-medium text-accent-2-200 transition-[background-color,transform] duration-150 hover:bg-accent-2/20 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+              className={`transition-transform duration-200 ease-out motion-reduce:transition-none ${logOpen ? "rotate-45" : "group-hover:rotate-90"}`}>
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Log application
+            <span aria-hidden className="hidden md:inline-flex"><Kbd>n</Kbd></span>
+          </button>
         </div>
       </div>
+
+      <AnimatePresence initial={false}>
+        {logOpen && (
+          <motion.div key="log" className="mb-12"
+            initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0, transition: enter }}
+            exit={{ opacity: 0, y: -6, transition: { duration: 0.14, ease: "easeIn" } }}>
+            <LogForm draft={draft} setDraft={setDraft} onSubmit={submitLog} onClose={closeLog} onReveal={(id) => { closeLog(); reveal(id); }} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <motion.div layout="position" transition={enter}>
 
       {error && <p className="py-4 text-sm text-err-soft">Couldn&apos;t load applications: {error.replace(/\.$/, "")}. Refresh to try again.</p>}
       {loading && !rows && (
@@ -72,7 +151,7 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
           <div className="h-32 animate-pulse rounded-[10px] bg-panel motion-reduce:animate-none" />
         </div>
       )}
-      {rows && total === 0 && <p className="py-4 text-sm text-muted">Nothing logged yet. Open a role above and choose Mark applied, or press A on a focused row.</p>}
+      {rows && total === 0 && <p className="py-4 text-sm text-muted">Nothing logged yet. Open a role above and choose Mark applied, or log one you found elsewhere with Log application.</p>}
 
       {rows && total > 0 && (
         <div className="grid gap-12">
@@ -125,7 +204,9 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
                   </li>
                 )}
                 {list.slice(0, limit).map((a) => (
-                  <li key={a.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3 last:border-b-0 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_7rem_13rem]">
+                  <motion.li key={a.id} data-app={a.id} transition={enter}
+                    initial={a.id === fresh?.id ? { opacity: 0, y: -6 } : false} animate={{ opacity: 1, y: 0 }}
+                    className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3 transition-[background-color] duration-700 last:border-b-0 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_7rem_13rem] ${a.id === fresh?.id ? "bg-accent-2/10" : ""}`}>
                     <span className="truncate text-sm font-semibold text-fg">
                       {a.link ? <a href={a.link} target="_blank" rel="noopener noreferrer" className="transition-[color] duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">{a.company}</a> : a.company}
                     </span>
@@ -134,7 +215,7 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
                     <span className="flex justify-end md:order-none">
                       <StatusMenu value={a.status} disabled={saving[a.id]} onChange={(s) => onStatusChange(a, s)} />
                     </span>
-                  </li>
+                  </motion.li>
                 ))}
               </ul>
             </div>
@@ -146,6 +227,7 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
           </div>
         </div>
       )}
+      </motion.div>
     </section>
   );
 }

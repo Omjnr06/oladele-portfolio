@@ -5,7 +5,7 @@ import { m as motion } from "framer-motion";
 const spring = { type: "spring", stiffness: 550, damping: 38, mass: 0.8 };
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-export function Segmented({ id, options, value, onChange, label }) {
+export function Segmented({ id, options, value, onChange, label, wrap = false }) {
   const onKey = (e) => {
     const i = options.findIndex((o) => o.value === value);
     const next = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
@@ -16,7 +16,7 @@ export function Segmented({ id, options, value, onChange, label }) {
     e.currentTarget.querySelector(`[data-value="${o.value}"]`)?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={onKey} className="inline-flex shrink-0 gap-1 rounded-lg border border-line bg-panel p-1">
+    <div role="radiogroup" aria-label={label} onKeyDown={onKey} className={`${wrap ? "flex flex-wrap" : "inline-flex shrink-0"} gap-1 rounded-lg border border-line bg-panel p-1`}>
       {options.map((o) => {
         const active = o.value === value;
         return (

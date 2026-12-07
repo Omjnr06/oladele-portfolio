@@ -12,7 +12,7 @@ import { Dashboard } from "./Dashboard";
 import { Ticker } from "./Ticker";
 import { Kbd } from "./Kbd";
 import { ACTIVE } from "../lib/status";
-import { addFromRole, listApplications, removeApplication, setApplicationStatus } from "../lib/applications";
+import { addApplication, addFromRole, listApplications, removeApplication, setApplicationStatus } from "../lib/applications";
 import { Toast } from "./Toast";
 import { Account } from "./Account";
 import SiteNav from "../../components/SiteNav";
@@ -157,6 +157,29 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
       showToast({ msg: `Couldn't save ${r.company}${e.message ? ` (${e.message})` : ""}. Try again.`, error: true });
     }
   }, [showToast, unmark, loadApplied]);
+
+  // Logged by hand (the Log application form). Errors go back to the form so it can show them in place.
+  const unlog = useCallback(async (row) => {
+    const k = row.link && normUrl(row.link);
+    setApplied((a) => ({ ...a, rows: a.rows?.filter((x) => x.id !== row.id) ?? a.rows }));
+    if (k) setAppliedMap((m) => { const n = new Map(m); n.delete(k); return n; });
+    try {
+      await removeApplication(row.id);
+      showToast({ msg: `Removed ${row.company}.` });
+    } catch (e) {
+      setApplied((a) => ({ ...a, rows: a.rows ? [row, ...a.rows] : a.rows }));
+      if (k) setAppliedMap((m) => new Map(m).set(k, { id: row.id, status: row.status, dateApplied: row.dateApplied }));
+      showToast({ msg: `Couldn't remove ${row.company}${e.message ? ` (${e.message})` : ""}. Try again.`, error: true });
+    }
+  }, [showToast]);
+
+  const logApp = useCallback(async (body) => {
+    const row = await addApplication(body);
+    setApplied((a) => ({ ...a, rows: a.rows ? [row, ...a.rows] : [row] }));
+    if (row.link) setAppliedMap((m) => new Map(m).set(normUrl(row.link), { id: row.id, status: row.status, dateApplied: row.dateApplied }));
+    showToast({ msg: `Logged ${row.company}.`, action: { label: "Undo", run: () => unlog(row) } });
+    return row;
+  }, [showToast, unlog]);
 
   const onUndo = useCallback((r) => {
     const entry = mapRef.current.get(normUrl(r.url));
@@ -348,6 +371,7 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
               <span><Kbd>c</Kbd> copy link</span>
               {owner && <span><Kbd>a</Kbd> mark applied</span>}
               {owner && <span><Kbd>m</Kbd> my applications</span>}
+              {owner && <span><Kbd>n</Kbd> log application</span>}
             </span>
           </div>
 
@@ -373,7 +397,7 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
             <FreshList key={toQuery(live)} groups={groups} ctx={ctx} />
           )}
 
-          {owner && <Dashboard rows={applied.rows} error={applied.error} loading={applied.loading} onRetry={loadApplied} onStatusChange={setStatus} saving={saving} />}
+          {owner && <Dashboard rows={applied.rows} error={applied.error} loading={applied.loading} onRetry={loadApplied} onStatusChange={setStatus} saving={saving} onLog={logApp} />}
 
           <Account account={account} canSignIn={canSignIn} />
         </div>
