@@ -45,3 +45,53 @@ jobs:
           name: playwright-results
           path: tests/.results
           retention-days: 7
+
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: grind_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ADMIN: postgresql://postgres:test@localhost:5432/grind_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out grind-backend (its migrations are the real schema)
+        uses: actions/checkout@v4
+        with:
+          repository: Omjnr06/grind-backend
+          path: .grind-backend
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: pip install -r .grind-backend/requirements.txt
+
+      - name: Build the test database
+        run: |
+          psql "$ADMIN" -v ON_ERROR_STOP=1 -q -f tests/data/setup.sql
+          (cd .grind-backend && DATABASE_URL="$ADMIN" python -m engine.db)
+          psql "$ADMIN" -v ON_ERROR_STOP=1 -q -f tests/data/grant-skiprls.sql
+
+      - name: Data layer, isolation and route tests
+        env:
+          TEST_ADMIN_URL: ${{ env.ADMIN }}
+          TEST_APP_URL: postgresql://app:app@localhost:5432/grind_test
+          TEST_SKIPRLS_URL: postgresql://skiprls:skiprls@localhost:5432/grind_test
+          GRIND_BACKEND_DIR: ${{ github.workspace }}/.grind-backend
+        run: npm run test:data
