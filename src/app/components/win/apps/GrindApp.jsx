@@ -4,7 +4,8 @@ import { REGIONS } from "@/app/grind/lib/normalize";
 import { hydrateRows } from "@/app/grind/lib/rows";
 import { DEFAULTS, ago, filterRoles, seasonOptions } from "@/app/grind/lib/filters";
 import { urlKey } from "@/lib/grind/keys";
-import { addApplication, addFromRole, listApplications, removeApplication, setApplicationStatus } from "@/app/grind/lib/applications";
+import { addApplication, addFromRole, listApplications, removeApplication, restoreApplication, setApplicationStatus, updateApplication } from "@/app/grind/lib/applications";
+import { changesFrom, draftFromRow } from "@/app/grind/lib/editForm";
 import { emptyDraft } from "@/app/grind/lib/logForm";
 import { authClient } from "@/lib/grind/auth-client";
 import { useRouter } from "next/navigation";
@@ -116,6 +117,7 @@ export default function GrindApp() {
   const [saving, setSaving] = useState({});
   const [logging, setLogging] = useState(false);
   const [logDraft, setLogDraft] = useState(emptyDraft);
+  const [editing, setEditing] = useState(null); // { row, draft } while the Properties dialog is open
   const q = useDeferredValue(f.q);
   const view = signedIn ? tab : "roles";
 
@@ -265,6 +267,42 @@ export default function GrindApp() {
     });
   };
 
+  // Properties dialog: saves every changed field on OK. Errors go back to the dialog.
+  const saveProps = async (_body) => {
+    const { row, draft } = editing;
+    const patch = changesFrom(draft, row);
+    if (!Object.keys(patch).length) return setEditing(null);
+    const item = await updateApplication(row.id, patch);
+    setApps((a) => ({ ...a, rows: a.rows.map((x) => (x.id === row.id ? item : x)) }));
+    setEditing(null);
+    setNote({ msg: `Saved ${item.company}.` });
+  };
+
+  const removeApp = async (row) => {
+    setApps((a) => ({ ...a, rows: a.rows.filter((x) => x.id !== row.id) }));
+    try {
+      await removeApplication(row.id);
+      setNote({
+        msg: `Removed ${row.company}.`,
+        action: {
+          label: "Undo",
+          run: async () => {
+            try {
+              const back = await restoreApplication(row.id);
+              setApps((a) => ({ ...a, rows: [back, ...a.rows.filter((x) => x.id !== back.id)] }));
+              setNote({ msg: `${row.company} is back.` });
+            } catch {
+              setNote({ msg: `Couldn't bring back ${row.company}. Try again.` });
+            }
+          },
+        },
+      });
+    } catch (e) {
+      setApps((a) => ({ ...a, rows: [row, ...a.rows] }));
+      setNote({ msg: `Couldn't remove ${row.company}${e.message ? ` (${e.message})` : ""}. Try again.` });
+    }
+  };
+
   const signOut = async () => {
     await authClient.signOut().catch(() => {});
     setApps({ rows: null, error: null, loading: false });
@@ -348,7 +386,8 @@ export default function GrindApp() {
         </div>
       )}
       {view === "apps" ? (
-        <GrindApplications rows={apps.rows} error={apps.error} loading={apps.loading} onRetry={loadApps} onStatus={setStatus} saving={saving} onCopy={copy} />
+        <GrindApplications rows={apps.rows} error={apps.error} loading={apps.loading} onRetry={loadApps} onStatus={setStatus} saving={saving} onCopy={copy}
+          onEdit={(row) => setEditing({ row, draft: draftFromRow(row) })} onRemove={removeApp} />
       ) : (
         <>
           <div className="wa-cmd gr-cmd">
@@ -517,6 +556,11 @@ export default function GrindApp() {
         )}
       </div>
       {signing && <SignIn onCancel={() => setSigning(false)} />}
+      {editing && signedIn && (
+        <GrindLogDialog mode="edit" draft={editing.draft} setDraft={(fn) => setEditing((x) => x && { ...x, draft: typeof fn === "function" ? fn(x.draft) : fn })}
+          roles={feed.roles} apps={apps.rows} onSubmit={saveProps} onCancel={() => setEditing(null)}
+          onShow={() => { setEditing(null); setNote({ msg: "That link is already on another application." }); }} />
+      )}
       {logging && signedIn && (
         <GrindLogDialog draft={logDraft} setDraft={setLogDraft} roles={feed.roles} apps={apps.rows} onSubmit={logApp}
           onCancel={() => setLogging(false)}

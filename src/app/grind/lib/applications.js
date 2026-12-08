@@ -82,9 +82,19 @@ export async function peekLink(url, signal) {
   }
 }
 
-export const removeApplication =(id) => call(`${BASE}/${encodeURIComponent(id)}`, { method: "DELETE" });
+export const removeApplication = (id) => call(`${BASE}/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-export const restoreApplication = (id) => call(`${BASE}/${encodeURIComponent(id)}/restore`, { method: "POST" });
+/** Undo a remove: resolves to the row, back as it was. */
+export async function restoreApplication(id) {
+  const j = await call(`${BASE}/${encodeURIComponent(id)}/restore`, { method: "POST", headers: JSON_HEADERS, body: "{}" });
+  return toRow(j.item);
+}
+
+/** Save some fields of an application (API field names). Throws like addApplication. */
+export async function updateApplication(id, patch) {
+  const j = await call(`${BASE}/${encodeURIComponent(id)}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify(patch) });
+  return toRow(j.item);
+}
 
 export async function setApplicationStatus(id, status) {
   const j = await call(`${BASE}/${encodeURIComponent(id)}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ status }) });

@@ -8,12 +8,12 @@ import { AutoInput } from "./AutoInput";
 import { Chip, Segmented } from "./Controls";
 import { Kbd } from "./Kbd";
 
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 // Notion-style property row: label left, value right, the whole row lights up on hover and while you type in it.
-const rowCls = "grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 rounded-md px-3 transition-[background-color] duration-150 hover:bg-bright/[0.04] focus-within:bg-bright/[0.06] sm:grid-cols-[8rem_minmax(0,1fr)]";
-const labelCls = "flex h-10 items-center text-sm text-muted";
-const inputCls = "h-10 w-full min-w-0 bg-transparent text-base text-fg placeholder:text-muted/60 focus:outline-none md:text-sm aria-[invalid=true]:placeholder:text-err-soft/70";
-const auto = {
+export const rowCls = "grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-x-4 rounded-md px-3 transition-[background-color] duration-150 hover:bg-bright/[0.04] focus-within:bg-bright/[0.06] sm:grid-cols-[8rem_minmax(0,1fr)]";
+export const labelCls = "flex h-10 items-center text-sm text-muted";
+export const inputCls = "h-10 w-full min-w-0 bg-transparent text-base text-fg placeholder:text-muted/60 focus:outline-none md:text-sm aria-[invalid=true]:placeholder:text-err-soft/70";
+export const auto = {
   wrap: "min-w-0",
   input: `relative ${inputCls}`,
   ghost: "pointer-events-none absolute inset-0 flex h-10 items-center overflow-hidden whitespace-pre text-base text-muted/50 md:text-sm",
@@ -23,10 +23,10 @@ const auto = {
   hint: "shrink-0 truncate font-mono text-[11px] text-muted",
 };
 
-function Row({ id, label, error, children }) {
+export function Row({ id, label, error, mark, children }) {
   return (
     <div className={rowCls}>
-      <label htmlFor={id} className={labelCls}>{label}</label>
+      <label htmlFor={id} className={`${labelCls} gap-2`}>{label}{mark}</label>
       <div className="min-w-0">
         {children}
         {error && <p id={`${id}-err`} className="pb-2 text-xs text-err-soft">{error}</p>}

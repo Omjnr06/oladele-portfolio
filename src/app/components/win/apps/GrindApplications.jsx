@@ -54,7 +54,7 @@ function useActivity(rows) {
   }, [rows]);
 }
 
-export default function GrindApplications({ rows, error, loading, onRetry, onStatus, saving, onCopy }) {
+export default function GrindApplications({ rows, error, loading, onRetry, onStatus, saving, onCopy, onEdit, onRemove }) {
   const [status, setStatus] = useState(null);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ key: "status", dir: 1 });
@@ -121,7 +121,6 @@ export default function GrindApplications({ rows, error, loading, onRetry, onSta
     return (
       <div className="gr-empty">
         <p>Couldn&apos;t load your applications: {error.replace(/\.$/, "")}.</p>
-        <p className="wa-dim">Check that NOTION_TOKEN and NOTION_DB_ID are set in Vercel.</p>
         <button type="button" className="wa-btn" onClick={onRetry}>
           Try again
         </button>
@@ -204,7 +203,7 @@ export default function GrindApplications({ rows, error, loading, onRetry, onSta
           rowKey={(r) => r.id}
           selected={sel}
           onSelect={setSel}
-          onOpen={open}
+          onOpen={(r) => (r.link ? open(r) : onEdit(r))}
           sort={sort}
           onSort={setSort}
           menuFor={(r) => [
@@ -216,6 +215,9 @@ export default function GrindApplications({ rows, error, loading, onRetry, onSta
                 ]
               : []),
             { label: "Set status", items: STATUSES.map((s) => ({ label: metaFor(s).label, checked: r.status === s, onSelect: () => s !== r.status && onStatus(r, s) })) },
+            "sep",
+            { label: "Properties…", strong: !r.link, onSelect: () => onEdit(r) },
+            { label: "Remove", onSelect: () => onRemove(r) },
           ]}
           empty={
             <div className="wl-empty">

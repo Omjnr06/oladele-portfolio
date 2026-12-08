@@ -9,7 +9,7 @@ import { ghostFor } from "../lib/autofill";
  * through `cls` so the board and the Windows app can each look native:
  *   { wrap, input, ghost, list, option, active, hint }
  */
-export function AutoInput({ id, value, onChange, onPick, items, cls, inputRef, openOnFocus = false, ...rest }) {
+export function AutoInput({ id, value, onChange, onPick, onBlur, items, cls, inputRef, openOnFocus = false, ...rest }) {
   const listId = useId();
   const [focus, setFocus] = useState(false);
   const [active, setActive] = useState(-1);
@@ -75,9 +75,10 @@ export function AutoInput({ id, value, onChange, onPick, items, cls, inputRef, o
           onChange(e);
         }}
         onFocus={() => setFocus(true)}
-        onBlur={() => {
+        onBlur={(e) => {
           setFocus(false);
           setActive(-1);
+          onBlur?.(e);
         }}
         onKeyDown={onKeyDown}
         className={cls.input}
