@@ -213,6 +213,8 @@ test("aero snap docks a window to the edges and shake clears the others", async 
   await grab();
   await page.mouse.move(600, 200, { steps: 6 });
   await page.mouse.move(600, 0, { steps: 6 });
+  // Let the maximise preview register before letting go, as the left-edge drag above does.
+  await expect(page.locator(".win-snap")).toBeVisible();
   await page.mouse.up();
   await expect(resume).toHaveAttribute("data-max", "");
   await expect(resume).not.toHaveAttribute("data-snap", "");
