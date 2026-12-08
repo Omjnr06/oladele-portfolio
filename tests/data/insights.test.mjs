@@ -1,7 +1,7 @@
 // The Applications dashboard's numbers: funnel, pace, streak, groupings, quiet list and timing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { breakdown, funnel, quiet, regionOf, sourceOf, streak, summary, timing, trackOf, weekdays, weekly } from "../../src/app/grind/lib/insights.js";
+import { breakdown, funnel, inWeek, lastDays, quiet, withStatus, regionOf, sourceOf, streak, summary, timing, trackOf, weekly } from "../../src/app/grind/lib/insights.js";
 
 const NOW = new Date(2026, 11, 9, 15, 0).getTime(); // Wed Dec 9 2026, local
 const app = (dateApplied, status = "Applied", extra = {}) => ({ id: `${dateApplied}-${status}-${Math.random()}`, dateApplied, status, ...extra });
@@ -34,11 +34,10 @@ test("streak counts back from today, or from yesterday before today's first appl
   assert.equal(streak([app("2026-12-06")], NOW), 0);
 });
 
-test("weekdays run Monday to Sunday", () => {
-  const w = weekdays([app("2026-12-07"), app("2026-12-13"), app("2026-12-13")]);
-  assert.deepEqual(w.map((d) => d.day), ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
-  assert.equal(w[0].n, 1);
-  assert.equal(w[6].n, 2);
+test("lastDays counts today and the days before it", () => {
+  const rows = [app("2026-12-09"), app("2026-11-10"), app("2026-11-09")];
+  assert.equal(lastDays(rows, NOW, 30), 2);
+  assert.equal(lastDays(rows, NOW, 1), 1);
 });
 
 test("groupings: source, track and region, with the tail folded into Other", () => {
@@ -84,4 +83,10 @@ test("timing uses the first move out of Applied and splits rejections from repli
   ];
   assert.deepEqual(timing(rows, events), { reply: 7, replyN: 2, reject: 14, rejectN: 1 });
   assert.deepEqual(timing(rows, []), { reply: null, replyN: 0, reject: null, rejectN: 0 });
+});
+
+test("drill-downs: one status, or one Monday-to-Sunday week, newest first", () => {
+  const rows = [app("2026-12-06"), app("2026-12-07", "Interviewing"), app("2026-12-13"), app("2026-12-14"), app("2026-12-09", "Interviewing")];
+  assert.deepEqual(withStatus(rows, "Interviewing").map((r) => r.dateApplied), ["2026-12-09", "2026-12-07"]);
+  assert.deepEqual(inWeek(rows, "2026-12-07").map((r) => r.dateApplied), ["2026-12-13", "2026-12-09", "2026-12-07"]);
 });

@@ -2,13 +2,15 @@
 // The charts half of the Applications page. Loaded on its own (next/dynamic) so recharts never
 // ships with the board. Every chart animates once, when it first scrolls into view.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Area, AreaChart, Bar, BarChart, Cell, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AnimatePresence, m as motion } from "framer-motion";
+import { Area, AreaChart, Cell, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useReducedMotion } from "framer-motion";
 import { HIERARCHY, metaFor } from "../lib/status";
-import { breakdown, funnel, quiet, regionOf, sourceOf, timing, trackOf, weekdays, weekly } from "../lib/insights";
+import { appliedKey, breakdown, funnel, inWeek, lastDays, quiet, regionOf, sourceOf, streak, timing, trackOf, weekly, withStatus } from "../lib/insights";
 import { Segmented } from "./Controls";
 import { Heatmap } from "./Heatmap";
 import { Ticker } from "./Ticker";
+import { Card } from "./Card";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const AXIS = { fill: "var(--color-muted)", fontSize: 11, fontFamily: "var(--font-mono)" };
@@ -24,15 +26,6 @@ function useSeen() {
     return () => io.disconnect();
   }, [seen]);
   return [ref, seen];
-}
-
-function Panel({ title, note, children, className = "" }) {
-  return (
-    <section className={`min-w-0 ${className}`}>
-      <h3 className="mb-4 text-sm font-semibold text-fg">{title}{note && <span className="ml-2 font-mono text-xs font-normal text-muted">{note}</span>}</h3>
-      {children}
-    </section>
-  );
 }
 
 function Tip({ children }) {
@@ -63,7 +56,7 @@ function StatusDonut({ counts, total, picked, onPick }) {
         )}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span className="text-3xl font-semibold leading-none tracking-[-0.025em] text-fg">
-            {seen ? <Ticker value={picked ? counts[picked] || 0 : total} /> : 0}
+            {seen ? <Ticker from={0} value={picked ? counts[picked] || 0 : total} /> : 0}
           </span>
           <span className="mt-1 font-mono text-[11px] text-muted">{picked ? metaFor(picked).label.toLowerCase() : "applications"}</span>
         </div>
@@ -90,7 +83,7 @@ function StatusDonut({ counts, total, picked, onPick }) {
 }
 
 // ---- Pace: applications per week, with the trailing 4-week average as a quiet line.
-function Pace({ rows, now }) {
+function Pace({ rows, now, week, onWeek }) {
   const reduce = useReducedMotion();
   const [ref, seen] = useSeen();
   const w = useMemo(() => weekly(rows, now, 26), [rows, now]);
@@ -107,7 +100,13 @@ function Pace({ rows, now }) {
       <div className="h-44">
         {seen && (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={w.weeks} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
+            <AreaChart data={w.weeks} margin={{ top: 4, right: 4, bottom: 0, left: -24 }} className="cursor-pointer"
+              onClick={(st) => {
+                // recharts hands over the hovered label; the index can be null on click
+                const i = st?.activeTooltipIndex ?? st?.activeIndex;
+                const wk = w.weeks.find((x) => x.label === st?.activeLabel) ?? (i == null || i === "" ? null : w.weeks[Number(i)]);
+                if (wk) onWeek(week === wk.start ? null : wk);
+              }}>
               <defs>
                 <linearGradient id="pace-fill" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="var(--color-accent-2)" stopOpacity={0.28} />
@@ -117,10 +116,11 @@ function Pace({ rows, now }) {
               <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "var(--color-line)" }} interval="preserveStartEnd" minTickGap={32} />
               <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={48} />
               <Tooltip cursor={{ stroke: "var(--color-line-strong)" }} content={({ active, payload }) => active && payload?.length ? (
-                <Tip><span className="font-semibold tabular-nums">{payload[0].payload.n}</span> applied <span className="text-muted">· week of {payload[0].payload.label}</span></Tip>
+                <Tip><span className="font-semibold tabular-nums">{payload[0].payload.n}</span> applied <span className="text-muted">· week of {payload[0].payload.label}</span>{payload[0].payload.n > 0 && <span className="block text-muted">Click to see them</span>}</Tip>
               ) : null} />
               <Area type="monotone" dataKey="n" stroke="var(--color-accent-2-400)" strokeWidth={2} fill="url(#pace-fill)"
                 isAnimationActive={!reduce} animationDuration={900} animationEasing="ease-out" activeDot={{ r: 4, stroke: "var(--color-ink)", strokeWidth: 2 }} />
+              {week && <ReferenceLine x={w.weeks.find((x) => x.start === week)?.label} stroke="var(--color-accent)" strokeWidth={2} />}
               <Line type="monotone" dataKey="avg" stroke="var(--color-muted)" strokeWidth={1} dot={false} isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
@@ -134,9 +134,107 @@ function Pace({ rows, now }) {
   );
 }
 
+// ---- Drill-down: the applications behind a donut slice or a week, in place of the other chart.
+function DrillList({ title, items, onClose, onReveal }) {
+  const close = useRef(null);
+  useEffect(() => { close.current?.focus({ preventScroll: true }); }, []);
+  return (
+    <div className="flex h-full flex-col">
+      <div className="mb-3 flex items-center gap-3">
+        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</h3>
+        <button ref={close} type="button" onClick={onClose} aria-label="Close and go back to the chart"
+          className={`flex size-10 shrink-0 items-center justify-center rounded-md text-muted transition-[background-color,color,transform] duration-150 hover:bg-bright/[0.06] hover:text-fg active:scale-[0.97] ${focusRing}`}>
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      {items.length ? (
+        <ul className="max-h-[17rem] divide-y divide-line overflow-y-auto overscroll-contain rounded-[10px] border border-line paper:bg-[#fffdf8]">
+          {items.map((a) => (
+            <li key={a.id}>
+              <button type="button" onClick={() => onReveal(a.id)} title="Show it in your list below"
+                className={`flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left transition-[background-color] duration-150 hover:bg-bright/[0.04] ${focusRing}`}>
+                <span aria-hidden className="size-2 shrink-0 rounded-[2px]" style={{ background: metaFor(a.status).fill }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-fg">{a.company}</span>
+                  <span className="block truncate text-xs text-muted">{a.role || "No role"}</span>
+                </span>
+                <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted">{appliedKey(a) || ""}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">Nothing here.</p>
+      )}
+    </div>
+  );
+}
+
+const fade = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.2, ease: "easeOut" } },
+  exit: { opacity: 0, transition: { duration: 0.14, ease: "easeIn" } },
+};
+
+/** Donut and pace side by side. Picking a status swaps the pace chart for those applications;
+ *  picking a week swaps the donut for that week's. ✕, Escape, or picking it again goes back. */
+function Overview({ rows, now, counts, total, onReveal }) {
+  const [drill, setDrill] = useState(null); // { kind: "status", status } | { kind: "week", start, label }
+  const status = drill?.kind === "status" ? drill.status : null;
+  const week = drill?.kind === "week" ? drill : null;
+  const back = () => setDrill(null);
+
+  useEffect(() => {
+    if (!drill) return;
+    const onKey = (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      setDrill(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drill]);
+
+  const weekItems = useMemo(() => (week ? inWeek(rows, week.start) : []), [rows, week]);
+  const statusItems = useMemo(() => (status ? withStatus(rows, status) : []), [rows, status]);
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="min-h-64">
+        <AnimatePresence mode="wait" initial={false}>
+          {week ? (
+            <motion.div key={`week-${week.start}`} {...fade} className="h-full">
+              <DrillList title={`Week of ${week.label} · ${weekItems.length} applied`} items={weekItems} onClose={back} onReveal={onReveal} />
+            </motion.div>
+          ) : (
+            <motion.div key="donut" {...fade}>
+              <StatusDonut counts={counts} total={total} picked={status}
+                onPick={(s) => setDrill(s ? { kind: "status", status: s } : null)} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      <div className="min-h-64">
+        <AnimatePresence mode="wait" initial={false}>
+          {status ? (
+            <motion.div key={`status-${status}`} {...fade} className="h-full">
+              <DrillList title={`${metaFor(status).label} · ${statusItems.length}`} items={statusItems} onClose={back} onReveal={onReveal} />
+            </motion.div>
+          ) : (
+            <motion.div key="pace" {...fade}>
+              <Pace rows={rows} now={now} week={week?.start}
+                onWeek={(wk) => setDrill(wk ? { kind: "week", start: wk.start, label: wk.label } : null)} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
 // ---- Funnel: how many make it to each step, and the step-to-step odds.
 const FUNNEL_FILL = ["var(--color-accent-2-900)", "var(--color-accent-2-700)", "var(--color-accent-2-400)", "var(--color-accent-2-200)"];
-function Funnel({ rows }) {
+function Funnel({ rows, reject }) {
   const [ref, seen] = useSeen();
   const steps = funnel(rows);
   const odds = steps[2].n ? Math.max(1, Math.round(steps[0].n / steps[2].n)) : null;
@@ -159,6 +257,7 @@ function Funnel({ rows }) {
       <p className="mt-4 text-sm text-muted">
         {odds ? <>About <span className="text-fg">1 in {odds}</span> applications turns into an interview.</> : "No interviews yet. They'll show here as they come."}
       </p>
+      {reject !== null && <p className="mt-2 text-sm text-muted">Rejections usually land <span className="text-fg">{Math.round(reject)} days</span> after you apply.</p>}
     </div>
   );
 }
@@ -203,46 +302,15 @@ function Working({ rows }) {
   );
 }
 
-// ---- When you apply: Monday to Sunday.
-const FULL_DAY = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
-function Weekdays({ rows }) {
-  const reduce = useReducedMotion();
-  const [ref, seen] = useSeen();
-  const data = useMemo(() => weekdays(rows), [rows]);
-  const top = data.reduce((a, b) => (b.n > a.n ? b : a), data[0]);
-  return (
-    <div ref={ref}>
-      <div className="h-36">
-        {seen && (
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: -24 }} barCategoryGap={6}>
-              <XAxis dataKey="day" tick={AXIS} tickLine={false} axisLine={{ stroke: "var(--color-line)" }} />
-              <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} width={48} />
-              <Tooltip cursor={{ fill: "color-mix(in srgb, var(--color-bright) 4%, transparent)" }} content={({ active, payload }) => active && payload?.length ? (
-                <Tip><span className="font-semibold tabular-nums">{payload[0].payload.n}</span> on {payload[0].payload.day}s</Tip>
-              ) : null} />
-              <Bar dataKey="n" radius={[4, 4, 0, 0]} isAnimationActive={!reduce} animationDuration={700} animationEasing="ease-out">
-                {data.map((d) => <Cell key={d.day} fill={d === top && d.n ? "var(--color-accent-2-400)" : "var(--color-accent-2-700)"} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        )}
-      </div>
-      {top?.n > 0 && <p className="mt-2 text-sm text-muted">You apply most on <span className="text-fg">{FULL_DAY[top.day]}s</span>.</p>}
-    </div>
-  );
-}
-
 // ---- Gone quiet: still "Applied" after 30 days. Something to act on, not just look at.
 function Quiet({ rows, now, onStatusChange }) {
   const list = useMemo(() => quiet(rows, now), [rows, now]);
-  const [more, setMore] = useState(false);
   if (!list.length) return <p className="text-sm text-muted">Nothing has gone quiet. Every application is under 30 days old or has moved on.</p>;
   return (
     <div>
       <p className="mb-4 text-sm text-muted"><span className="text-fg">{list.length}</span> still waiting after 30+ days. Mark the dead ones so your numbers stay honest.</p>
-      <ul className="divide-y divide-line rounded-[10px] border border-line">
-        {list.slice(0, more ? 30 : 5).map((a) => (
+      <ul className="max-h-[22rem] divide-y divide-line overflow-y-auto overscroll-contain rounded-[10px] border border-line paper:bg-[#fffdf8]">
+        {list.map((a) => (
           <li key={a.id} className="flex items-center gap-3 px-4 py-2">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold text-fg">{a.company}</span>
@@ -258,11 +326,6 @@ function Quiet({ rows, now, onStatusChange }) {
           </li>
         ))}
       </ul>
-      {list.length > 5 && (
-        <button type="button" onClick={() => setMore((m) => !m)} className={`mt-2 h-10 font-mono text-xs text-muted transition-[color] duration-150 hover:text-accent ${focusRing}`}>
-          {more ? "Show fewer" : `Show ${Math.min(25, list.length - 5)} more`}
-        </button>
-      )}
     </div>
   );
 }
@@ -272,45 +335,103 @@ function Stat({ label, value, format, sub }) {
     <div>
       <dt className="font-mono text-xs text-muted">{label}</dt>
       <dd className="mt-1 text-4xl font-semibold leading-none tracking-[-0.025em] text-fg">
-        {value === null ? <span className="text-fg/30">—</span> : <Ticker value={value} format={format} />}
+        <Ticker value={value} format={format} />
         {sub && <span className="ml-2 align-middle font-mono text-xs font-normal tracking-normal text-muted">{sub}</span>}
       </dd>
     </div>
   );
 }
 
-export default function Insights({ rows, events, counts, total, responded, picked, onPick, onStatusChange }) {
-  const [now] = useState(() => Date.now());
-  const t = useMemo(() => timing(rows, events || []), [rows, events]);
+const VIEWS = [
+  { id: "overview", label: "Overview" },
+  { id: "funnel", label: "Funnel" },
+  { id: "working", label: "What's working" },
+  { id: "quiet", label: "Gone quiet" },
+];
+const spring = { type: "spring", stiffness: 550, damping: 38, mass: 0.8 };
+
+// One card, four views. Switching remounts the view, so its chart draws in again.
+function Switcher({ view, setView, quietCount, children }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-16">
-      <dl className="grid grid-cols-2 gap-x-12 gap-y-6 md:flex md:flex-wrap">
-        <Stat label="applications" value={total} />
-        <Stat label="response rate" value={total ? (responded / total) * 100 : 0} format={(v) => `${Math.round(v)}%`} sub={`${responded} heard back`} />
-        <Stat label="interviewing" value={counts.Interviewing || 0} />
-        <Stat label="offers" value={counts.Offer || 0} />
-        <Stat label="hear back in" value={t.replyN >= 3 ? t.reply : null} format={(v) => `${Math.round(v)}d`} sub={t.replyN >= 3 ? "median" : "needs a few replies"} />
-      </dl>
+    <div role="tablist" aria-label="Insights" className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {VIEWS.map((v, i) => {
+        const on = v.id === view;
+        return (
+          <button key={v.id} type="button" role="tab" id={`ins-tab-${v.id}`} aria-selected={on} aria-controls="ins-panel" tabIndex={on ? 0 : -1}
+            onClick={() => setView(v.id)}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+              const next = VIEWS[(i + (e.key === "ArrowRight" ? 1 : VIEWS.length - 1)) % VIEWS.length];
+              setView(next.id);
+              document.getElementById(`ins-tab-${next.id}`)?.focus();
+            }}
+            className={`relative flex h-8 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-medium transition-[color,transform] duration-150 active:scale-[0.97] ${focusRing} ${on ? "text-ink" : "text-muted hover:text-fg"}`}>
+            {on && <motion.span layoutId="ins-tab" className="absolute inset-0 rounded-md bg-accent" transition={spring} />}
+            <span className="relative">{v.label}</span>
+            {v.id === "quiet" && quietCount > 0 && (
+              <span className={`relative rounded-full px-1.5 font-mono text-[11px] tabular-nums ${on ? "bg-ink/15 text-ink" : "bg-accent-2/15 text-accent-2-300"}`}>{quietCount}</span>
+            )}
+          </button>
+        );
+      })}
+      {children}
+    </div>
+  );
+}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <Panel title="Where things stand"><StatusDonut counts={counts} total={total} picked={picked} onPick={onPick} /></Panel>
-        <Panel title="Pace" note="last 26 weeks"><Pace rows={rows} now={now} /></Panel>
-      </div>
+export default function Insights({ rows, events, counts, total, responded, onReveal, onStatusChange }) {
+  const [now] = useState(() => Date.now());
+  const [view, setView] = useState("overview");
+  const t = useMemo(() => timing(rows, events || []), [rows, events]);
+  const quietCount = useMemo(() => quiet(rows, now).length, [rows, now]);
+  const act = useMemo(() => ({ week: weekly(rows, now, 1).thisWeek, thirty: lastDays(rows, now, 30), streak: streak(rows, now) }), [rows, now]);
 
-      <Panel title="Activity" note="last 12 months"><Heatmap rows={rows} weeks={52} cell={14} /></Panel>
+  // 1-4 switch views (not while typing).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || !/^[1-4]$/.test(e.key)) return;
+      if (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      setView(VIEWS[Number(e.key) - 1].id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-16 lg:grid-cols-2">
-        <Panel title="Funnel"><Funnel rows={rows} /></Panel>
-        <Panel title="What's working"><Working rows={rows} /></Panel>
-      </div>
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+      <Card bodyClass="px-4 py-6 md:px-6">
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
+          <Stat label="applications" value={total} />
+          <Stat label="response rate" value={total ? (responded / total) * 100 : 0} format={(v) => `${Math.round(v)}%`} sub={`${responded} heard back`} />
+          <Stat label="interviewing" value={counts.Interviewing || 0} />
+          <Stat label="offers" value={counts.Offer || 0} />
+          <Stat label="hear back in" value={t.replyN >= 3 ? t.reply : 0} format={(v) => (t.replyN >= 3 ? `${Math.round(v)}d` : `${Math.round(v)}`)} sub={t.replyN >= 3 ? "median" : null} />
+        </dl>
+      </Card>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-16 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <Panel title="Gone quiet"><Quiet rows={rows} now={now} onStatusChange={onStatusChange} /></Panel>
-        <Panel title="When you apply">
-          <Weekdays rows={rows} />
-          {t.rejectN >= 3 && <p className="mt-4 text-sm text-muted">Rejections usually land <span className="text-fg">{Math.round(t.reject)} days</span> after you apply.</p>}
-        </Panel>
-      </div>
+      <Card paper="graph" aside={<Switcher view={view} setView={setView} quietCount={quietCount} />} className="[&>header]:h-auto [&>header]:min-h-14 [&>header]:py-2 [&>header>div]:ml-0 [&>header>div]:w-full">
+        <div id="ins-panel" role="tabpanel" aria-labelledby={`ins-tab-${view}`} className="md:min-h-72">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={view} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.18, ease: "easeOut" } }}
+              exit={{ opacity: 0, transition: { duration: 0.12, ease: "easeIn" } }}>
+              {view === "overview" && <Overview rows={rows} now={now} counts={counts} total={total} onReveal={onReveal} />}
+              {view === "funnel" && <div className="max-w-2xl"><Funnel rows={rows} reject={t.rejectN >= 3 ? t.reject : null} /></div>}
+              {view === "working" && <div className="max-w-2xl"><Working rows={rows} /></div>}
+              {view === "quiet" && <Quiet rows={rows} now={now} onStatusChange={onStatusChange} />}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </Card>
+
+      <Card paper="graph" title="Activity · last 12 months" aside={
+        <p className="hidden gap-4 font-mono text-xs text-muted sm:flex">
+          <span><span className="text-fg tabular-nums">{act.week}</span> this week</span>
+          <span className="hidden sm:inline"><span className="text-fg tabular-nums">{act.thirty}</span> in 30 days</span>
+          <span><span className="text-fg tabular-nums">{act.streak}</span>-day streak</span>
+        </p>
+      }>
+        <Heatmap rows={rows} weeks={52} cell="fit" stats={false} />
+      </Card>
     </div>
   );
 }

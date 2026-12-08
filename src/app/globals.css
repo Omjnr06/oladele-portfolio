@@ -1267,6 +1267,18 @@ html[data-page-turn="prev"]::view-transition-old(root) {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 14px 30px -18px rgb(0 0 0 / 0.4);
 }
 
+/* Grind's index cards: the red line sits under the title row and the body stays plain, so no rule
+   runs through a number, a chart or a table row. No title row: plain card stock. */
+[data-pack="paper"] .paper-card.paper-index {
+  background-image: linear-gradient(to bottom, transparent 55px, #e07070 55px, #e07070 57px, transparent 57px);
+  background-position: 0 0;
+  background-repeat: no-repeat;
+}
+
+[data-pack="paper"] .paper-card.paper-index.paper-card-plain {
+  background-image: none;
+}
+
 [data-pack="paper"] [data-theme="kraft"] .paper-card,
 [data-pack="paper"][data-theme="kraft"] .paper-card {
   background-color: #efe2c6;

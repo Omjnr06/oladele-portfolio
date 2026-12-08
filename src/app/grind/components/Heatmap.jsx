@@ -13,11 +13,24 @@ export function appliedDay(row) {
 
 const step = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4);
 
-export function Heatmap({ rows, weeks: WEEKS = 26, cell: CELL = 12 }) {
+export function Heatmap({ rows, weeks: WEEKS = 26, cell = 12, stats: showStats = true }) {
   const [hover, setHover] = useState(null);
+  const [fit, setFit] = useState(12);
+  const CELL = cell === "fit" ? fit : cell;
   const scroller = useRef(null);
   // On narrow screens the newest weeks are what matter: start scrolled to the right.
-  useEffect(() => { const el = scroller.current; if (el) el.scrollLeft = el.scrollWidth; }, []);
+  useEffect(() => { const el = scroller.current; if (el) el.scrollLeft = el.scrollWidth; }, [CELL]);
+  // cell="fit": squares grow (12-20px) until the year fills the width; below 12px it scrolls instead.
+  useEffect(() => {
+    const el = scroller.current;
+    if (cell !== "fit" || !el) return;
+    const ro = new ResizeObserver(() => {
+      const room = el.clientWidth - 32;
+      setFit(Math.max(12, Math.min(20, Math.floor((room + GAP) / WEEKS) - GAP)));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [cell, WEEKS]);
   const { weeks, months, stats } = useMemo(() => {
     const byDay = new Map();
     for (const r of rows) {
@@ -68,7 +81,7 @@ export function Heatmap({ rows, weeks: WEEKS = 26, cell: CELL = 12 }) {
   const width = WEEKS * (CELL + GAP) - GAP;
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[auto_minmax(0,1fr)] md:items-start">
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-8 ${showStats ? "md:grid-cols-[auto_minmax(0,1fr)] md:items-start" : ""}`}>
       <div ref={scroller} className="relative max-w-full overflow-x-auto pb-1 [scrollbar-color:color-mix(in_srgb,var(--color-bright)_15%,transparent)_transparent] [scrollbar-width:thin]">
         <div className="relative ml-8" style={{ width }}>
           <div className="relative mb-2 h-4 font-mono text-[11px] text-muted">
@@ -102,14 +115,14 @@ export function Heatmap({ rows, weeks: WEEKS = 26, cell: CELL = 12 }) {
           {stats.thisWeek} applications this week, {stats.lastWeek} last week, {stats.thirty} in the last 30 days, {stats.streak} day streak. The full list is below.
         </p>
       </div>
-      <dl className="grid grid-cols-2 gap-x-8 gap-y-4 md:grid-cols-1">
+      {showStats && <dl className="grid grid-cols-2 gap-x-8 gap-y-4 md:grid-cols-1">
         {[["this week", stats.thisWeek, `vs ${stats.lastWeek} last week`], ["last 30 days", stats.thirty, null], ["streak", stats.streak, stats.streak === 1 ? "day" : "days"]].map(([label, v, sub]) => (
           <div key={label}>
             <dt className="font-mono text-xs text-muted">{label}</dt>
             <dd className="text-2xl font-semibold tabular-nums text-fg">{v}{sub && <span className="ml-2 font-mono text-xs font-normal text-muted">{sub}</span>}</dd>
           </div>
         ))}
-      </dl>
+      </dl>}
     </div>
   );
 }

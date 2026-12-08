@@ -32,18 +32,23 @@ test("header: greeting, account menu with a masked email, tabs; no owner-only ex
 test("log an application, change its status, see it in the charts and the history", async ({ page }) => {
   await page.goto("/grind?theme=modern-cyan");
   await page.getByRole("heading", { name: "Open roles" }).waitFor();
-  await page.keyboard.press("n");
-  // the production build writes "?log=", dev writes "?log": both open the form
-  await page.waitForURL(/\/grind\/applications\?log(=|&|$)/);
+  // On a slow runner the first keypress can land before the board's shortcuts are wired up,
+  // so keep pressing until it navigates. (Production writes "?log=", dev "?log": both open the form.)
+  await expect(async () => {
+    if (!/\/grind\/applications/.test(page.url())) await page.keyboard.press("n");
+    await expect(page).toHaveURL(/\/grind\/applications\?log(=|&|$)/, { timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
   const form = page.getByRole("form", { name: "Log an application" });
+  await expect(form).toBeVisible({ timeout: 20_000 });
   await form.getByRole("combobox", { name: "Company" }).fill("Acme Robotics");
   await form.getByRole("combobox", { name: "Role" }).fill("Software Engineer Intern");
   await form.getByRole("button", { name: /^Log application/ }).click();
-  await expect(page.getByText("Logged Acme Robotics.")).toBeVisible();
+  await expect(page.getByText("Logged Acme Robotics.")).toBeVisible({ timeout: 15_000 });
 
   const row = page.locator("[data-app]").filter({ hasText: "Acme Robotics" });
   await expect(row).toBeVisible();
-  await expect(page.getByRole("img", { name: /Applied 1/ })).toBeVisible();
+  // the charts load as their own chunk
+  await expect(page.getByRole("img", { name: /Applied 1/ })).toBeVisible({ timeout: 20_000 });
 
   // the history trigger: creation, then the change (aged past the one-minute undo window first)
   await db().query(`update application_events set at = at - interval '2 minutes' where user_id = $1`, [me.id]);

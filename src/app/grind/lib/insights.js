@@ -82,15 +82,13 @@ export function streak(rows, now) {
   return n;
 }
 
-/** Mon..Sun application counts. */
-export function weekdays(rows) {
-  const names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const n = new Array(7).fill(0);
-  for (const r of rows) {
-    const k = appliedKey(r);
-    if (k) n[(fromKey(k).getDay() + 6) % 7]++;
-  }
-  return names.map((day, i) => ({ day, n: n[i] }));
+/** Applications in the last `days` days, today included. */
+export function lastDays(rows, now, days) {
+  const from = new Date(now);
+  from.setHours(0, 0, 0, 0);
+  from.setDate(from.getDate() - (days - 1));
+  const cutoff = dayKey(from);
+  return rows.filter((r) => (appliedKey(r) || "") >= cutoff).length;
 }
 
 /** Rows grouped by `keyOf`, biggest first; past `max` groups the rest fold into "Other". */
@@ -156,4 +154,17 @@ export function timing(rows, events) {
     (e.to === "Rejected" ? reject : reply).push(days);
   }
   return { reply: median(reply), replyN: reply.length, reject: median(reject), rejectN: reject.length };
+}
+
+const newestFirst = (a, b) => (appliedKey(b) || "").localeCompare(appliedKey(a) || "");
+
+/** Applications with this status, newest first. */
+export const withStatus = (rows, status) => rows.filter((r) => (r.status || "No status") === status).sort(newestFirst);
+
+/** Applications in the week starting `start` (YYYY-MM-DD, a Monday), newest first. */
+export function inWeek(rows, start) {
+  const end = fromKey(start);
+  end.setDate(end.getDate() + 6);
+  const last = dayKey(end);
+  return rows.filter((r) => { const k = appliedKey(r); return k && k >= start && k <= last; }).sort(newestFirst);
 }

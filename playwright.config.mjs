@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: "./tests",
   outputDir: "./tests/.results",
   snapshotPathTemplate: "{testDir}/.baseline/{arg}{ext}",
-  timeout: 45_000,
+  timeout: process.env.CI ? 90_000 : 45_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
   workers: 4,

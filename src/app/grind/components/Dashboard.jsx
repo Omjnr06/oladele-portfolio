@@ -7,6 +7,7 @@ import { Chip, Search, Segmented } from "./Controls";
 import { StatusMenu } from "./StatusMenu";
 import { Kbd } from "./Kbd";
 import { LogForm } from "./LogForm";
+import { Card } from "./Card";
 import { emptyDraft } from "../lib/logForm";
 
 const btn = "h-10 rounded-lg border border-line px-4 text-sm text-muted transition-[color,border-color,transform] duration-150 hover:border-line-strong hover:text-fg active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -121,9 +122,8 @@ export function Dashboard({ rows, events, error, loading, onRetry, onStatusChang
 
   return (
     <section id="applications" aria-labelledby="dash-h">
-      <div className="mb-12 flex flex-wrap items-end gap-4">
+      <div className="mb-8 flex flex-wrap items-end gap-4">
         <div>
-          <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.12em] text-accent-2">{"// private · only you see this"}</p>
           <h1 id="dash-h" tabIndex={-1} className="outline-none text-[clamp(2.5rem,6vw,4rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-fg">Your applications</h1>
         </div>
         <div className="ml-auto flex flex-wrap gap-2">
@@ -164,13 +164,12 @@ export function Dashboard({ rows, events, error, loading, onRetry, onStatusChang
       {rows && total === 0 && <p className="py-4 text-sm text-muted">Nothing logged yet. Open a role above and choose Mark applied, or log one you found elsewhere with Log application.</p>}
 
       {rows && total > 0 && (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-16">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
           <Insights rows={rows} events={events} counts={counts} total={total} responded={responded}
-            picked={picked.length === 1 ? picked[0] : null} onPick={only} onStatusChange={onStatusChange} />
+            onReveal={reveal} onStatusChange={onStatusChange} />
 
-          <div>
+          <Card title={<>{picked.length === 1 ? metaFor(picked[0]).label : picked.length ? "Filtered applications" : "All applications"} <span className="ml-2 tabular-nums text-fg/70">{list.length}</span></>} bodyClass="p-4 md:p-6">
             <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <h3 className="text-sm font-semibold text-fg">{picked.length === 1 ? metaFor(picked[0]).label : picked.length ? "Filtered applications" : "All applications"} <span className="ml-2 font-mono text-xs font-normal tabular-nums text-muted">{list.length}</span></h3>
               <div className="order-last basis-full md:order-none md:ml-auto md:max-w-xs md:basis-auto md:flex-1 [&>label]:basis-full">
                 <Search id="app-search" label="Search your applications" placeholder="Search company, role or city" value={query} onChange={search} shortcut />
               </div>
@@ -188,7 +187,7 @@ export function Dashboard({ rows, events, error, loading, onRetry, onStatusChang
                 </Chip>
               ))}
             </div>
-            <div className="rounded-[10px] border border-line">
+            <div className="rounded-[6px] border border-line paper:bg-[#fffdf8]">
               <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_7rem_13rem] gap-4 rounded-t-[10px] border-b border-line bg-panel px-4 py-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted md:grid">
                 <span>Company</span><span>Role</span><span>Applied</span><span className="text-right">Status</span>
               </div>
@@ -220,7 +219,7 @@ export function Dashboard({ rows, events, error, loading, onRetry, onStatusChang
                 Show {Math.min(50, list.length - limit)} more · {list.length - limit} left
               </button>
             )}
-          </div>
+          </Card>
         </div>
       )}
       </motion.div>
