@@ -1,5 +1,6 @@
 "use client";
 import { memo, useState } from "react";
+import Link from "next/link";
 import { Kbd } from "./Kbd";
 import { DAY, ago } from "../lib/filters";
 
@@ -10,6 +11,14 @@ function ageTone(seen, now) {
   if (a < DAY) return "text-accent";
   if (a < 7 * DAY) return "text-fg";
   return "text-muted";
+}
+
+/** " 3d" after the applied tag: days since the date you applied (today -> " today"). */
+function appliedAgo(applied, now) {
+  if (!applied.dateApplied) return "";
+  const [y, m, d] = applied.dateApplied.split("-").map(Number);
+  const days = Math.floor((now - new Date(y, m - 1, d)) / DAY);
+  return days <= 0 ? " today" : ` ${days}d`;
 }
 
 function placeLabel(r) {
@@ -32,7 +41,7 @@ function Expand({ open, children }) {
   );
 }
 
-export const RoleRow = memo(function RoleRow({ role: r, now, since, open, onToggle, owner, applied, onMark, onUndo, onCopy, nested }) {
+export const RoleRow = memo(function RoleRow({ role: r, now, since, open, onToggle, signedIn, applied, onMark, onUndo, onCopy, nested }) {
   const isNew = since && r.seen > since;
   return (
     <li className="border-b border-line last:border-b-0 [contain-intrinsic-size:auto_48px] [content-visibility:auto]">
@@ -45,7 +54,7 @@ export const RoleRow = memo(function RoleRow({ role: r, now, since, open, onTogg
               <span className={`truncate text-sm font-semibold ${applied ? "text-fg/60" : "text-fg"}`}>{r.company}</span>
               {r.tier === "A" && <span className="shrink-0 rounded border border-line-strong px-1 font-mono text-[11px] leading-4 text-muted">top</span>}
               {r.track === "pm" && <span className="shrink-0 rounded border border-line-strong px-1 font-mono text-[11px] leading-4 text-muted">pm</span>}
-              {applied && <span className="shrink-0 rounded border border-accent-2/40 px-1 font-mono text-[11px] leading-4 text-accent-2-300">applied</span>}
+              {applied && <span className="shrink-0 rounded border border-accent-2/40 px-1 font-mono text-[11px] leading-4 text-accent-2-300" suppressHydrationWarning>applied{appliedAgo(applied, now)}</span>}
             </span>
             <span className={`line-clamp-2 text-sm md:line-clamp-none md:truncate ${applied ? "text-fg/40" : "text-fg/70"}`}>{r.title}</span>
             <span className="truncate font-mono text-[11px] text-muted md:text-xs">{placeLabel(r)}</span>
@@ -68,14 +77,20 @@ export const RoleRow = memo(function RoleRow({ role: r, now, since, open, onTogg
             <dt className="font-mono text-xs leading-5 text-muted">found</dt><dd className="text-fg/80" suppressHydrationWarning>{new Date(r.seen).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} <span className="text-muted">via {r.source}</span></dd>
           </dl>
           <div className="flex shrink-0 flex-wrap gap-2">
-            {owner ? (
+            {signedIn ? (
               applied ? (
                 applied.id && !applied.pending ? (
-                  <button type="button" onClick={() => onUndo(r)} className={`h-10 rounded-lg border border-line px-4 text-sm text-muted transition-[color,border-color,transform] duration-150 hover:border-line-strong hover:text-fg active:scale-[0.97] ${focusRing}`}>
-                    Unmark applied
-                  </button>
+                  <>
+                    <Link href={`/grind/applications?show=${encodeURIComponent(applied.id)}`} className={`flex h-10 items-center rounded-lg border border-accent-2/40 px-4 text-sm text-accent-2-300 transition-[background-color,transform] duration-150 hover:bg-accent-2/10 active:scale-[0.97] ${focusRing}`}>
+                      {applied.status && applied.status !== "Applied" ? applied.status : `Applied ${applied.dateApplied || ""}`}
+                      <span className="ml-2 text-muted">View</span>
+                    </Link>
+                    <button type="button" onClick={() => onUndo(r)} className={`h-10 rounded-lg border border-line px-4 text-sm text-muted transition-[color,border-color,transform] duration-150 hover:border-line-strong hover:text-fg active:scale-[0.97] ${focusRing}`}>
+                      Unmark applied
+                    </button>
+                  </>
                 ) : (
-                  <span className="flex h-10 items-center rounded-lg border border-accent-2/30 px-4 text-sm text-accent-2-300">{applied.pending ? "Saving…" : `Applied ${applied.dateApplied || ""}`}</span>
+                  <span className="flex h-10 items-center rounded-lg border border-accent-2/30 px-4 text-sm text-accent-2-300">Saving…</span>
                 )
               ) : (
                 <button type="button" onClick={() => onMark(r)} className={`h-10 rounded-lg border border-accent-2/40 px-4 text-sm text-accent-2-300 transition-[background-color,transform] duration-150 hover:bg-accent-2/10 active:scale-[0.97] ${focusRing}`}>
@@ -104,7 +119,7 @@ function RowList({ roles, nested, ctx }) {
     <ul>
       {roles.map((r) => (
         <RoleRow key={r.id} role={r} nested={nested} open={ctx.openId === r.id} applied={ctx.appliedFor(r)}
-          now={ctx.now} since={ctx.since} owner={ctx.owner} onToggle={ctx.onToggle} onMark={ctx.onMark} onUndo={ctx.onUndo} onCopy={ctx.onCopy} />
+          now={ctx.now} since={ctx.since} signedIn={ctx.signedIn} onToggle={ctx.onToggle} onMark={ctx.onMark} onUndo={ctx.onUndo} onCopy={ctx.onCopy} />
       ))}
     </ul>
   );
@@ -168,7 +183,7 @@ export function FreshList({ groups, ctx }) {
               {entries.map((e) =>
                 e.type === "role" ? (
                   <RoleRow key={e.role.id} role={e.role} open={ctx.openId === e.role.id} applied={ctx.appliedFor(e.role)}
-                    now={ctx.now} since={ctx.since} owner={ctx.owner} onToggle={ctx.onToggle} onMark={ctx.onMark} onUndo={ctx.onUndo} onCopy={ctx.onCopy} />
+                    now={ctx.now} since={ctx.since} signedIn={ctx.signedIn} onToggle={ctx.onToggle} onMark={ctx.onMark} onUndo={ctx.onUndo} onCopy={ctx.onCopy} />
                 ) : (
                   <Rollup key={e.key} label={`+ ${e.roles.length} more at ${e.company}`} open={!!openMore[e.key]}
                     onToggle={() => setOpenMore((m) => ({ ...m, [e.key]: !m[e.key] }))}>

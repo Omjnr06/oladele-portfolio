@@ -120,3 +120,16 @@ export async function exportCsv(tx) {
   const lines = [CSV_COLUMNS.join(","), ...rows.map((r) => CSV_COLUMNS.map((c) => cell(r[c])).join(","))];
   return `﻿${lines.join("\r\n")}\r\n`;
 }
+
+/** Status history for the dashboard (written only by the database trigger; see grind-backend 0004).
+ *  Empty until that migration has run, so the site works either side of it. */
+export async function events(tx) {
+  const { rows: [{ ready }] } = await tx.query("select to_regclass('public.application_events') is not null as ready");
+  if (!ready) return [];
+  const { rows } = await tx.query(
+    `select application_id, from_status, to_status, at from application_events
+     where user_id = $1 and at > now() - interval '400 days' order by at limit 20000`,
+    [tx.userId],
+  );
+  return rows;
+}

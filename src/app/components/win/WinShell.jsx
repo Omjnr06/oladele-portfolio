@@ -171,7 +171,8 @@ function Chrome({ win, actions }) {
         actions.patch(win.id, { max: false, snap: null, x, y });
         start = { px: m.clientX, py: m.clientY, x, y };
         free = true;
-        return;
+        // No return: a busy browser can merge a whole drag into this one event, and the pointer
+        // may already be on an edge. Fall through so the snap zone is still checked.
       }
       const x = Math.min(vw - 120, Math.max(120 - win.w, start.x + m.clientX - start.px));
       const y = Math.min(vh - 30, Math.max(0, start.y + m.clientY - start.py));

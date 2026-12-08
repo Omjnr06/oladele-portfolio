@@ -3,7 +3,7 @@ import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { api } from "../../src/lib/grind/data/api.js";
 import { MAX_BODY, makeRoute } from "../../src/lib/grind/data/http.js";
-import { A, URLS, pool, reset, skip } from "./helpers.mjs";
+import { A, B, URLS, pool, reset, skip } from "./helpers.mjs";
 
 const ORIGIN = "http://localhost:3100";
 
@@ -20,6 +20,7 @@ describe("api routes", { skip }, () => {
     remove: ["DELETE", "/applications/x", api.removeApplication],
     restore: ["POST", "/applications/x/restore", api.restoreApplication],
     export: ["GET", "/applications/export", api.exportApplications],
+    events: ["GET", "/applications/events", api.listEvents],
     getSettings: ["GET", "/settings", api.getSettings],
     saveSettings: ["PUT", "/settings", api.saveSettings],
   };
@@ -130,6 +131,14 @@ describe("api routes", { skip }, () => {
     assert.equal((await (await call("list")).json()).items.length, 0);
     assert.equal((await call("restore", { id: item.id })).status, 200);
     assert.equal((await (await call("list")).json()).items.length, 1);
+
+    const { events } = await (await call("events")).json();
+    assert.deepEqual(events.map((e) => [e.application_id, e.from_status, e.to_status]),
+      [[item.id, null, "Interviewing"]], "a change within a minute of logging folds into the creation");
+    const me = user;
+    user = { id: B };
+    assert.deepEqual((await (await call("events")).json()).events, [], "someone else's history stays hidden");
+    user = me;
 
     res = await call("export");
     assert.equal(res.headers.get("content-type"), "text/csv; charset=utf-8");

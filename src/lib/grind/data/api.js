@@ -29,6 +29,7 @@ function idOf(params) {
 
 export const api = {
   listApplications: async ({ tx }) => ({ items: await applications.list(tx) }),
+  listEvents: async ({ tx }) => ({ events: await applications.events(tx) }),
   addApplication: async ({ tx, body }) => ({ item: await applications.add(tx, parse(newApplication, body)) }),
   updateApplication: async ({ tx, body, params }) =>
     ({ item: await applications.update(tx, idOf(params), parse(applicationPatch, body)) }),

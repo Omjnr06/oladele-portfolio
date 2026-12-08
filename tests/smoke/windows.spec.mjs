@@ -213,6 +213,8 @@ test("aero snap docks a window to the edges and shake clears the others", async 
   await grab();
   await page.mouse.move(600, 200, { steps: 6 });
   await page.mouse.move(600, 0, { steps: 6 });
+  // Let the maximise preview register before letting go, as the left-edge drag above does.
+  await expect(page.locator(".win-snap")).toBeVisible();
   await page.mouse.up();
   await expect(resume).toHaveAttribute("data-max", "");
   await expect(resume).not.toHaveAttribute("data-snap", "");
@@ -574,7 +576,7 @@ test("grind in windows: public view hides top companies, sign-in goes to Grind, 
     ["B", "pm", "Acme", "Product Manager Intern", "Toronto, ON", ["Toronto"], "Summer 2027", "simplify", "https://example.com/acme", now - 72e5],
   ];
   const stripe = { id: "n1", company: "Stripe", role: "Software Engineer Intern", location: "San Francisco, CA", link: "https://example.com/stripe", source: "simplify", status: "Applied", notes: null, date_applied: "2026-11-20", created_at: "2026-11-20T12:00:00Z" };
-  await page.route("**/api/grind/feed", (r) => r.fulfill({ json: { generatedAt: new Date(now).toISOString(), rows, error: null, owner } }));
+  await page.route("**/api/grind/feed", (r) => r.fulfill({ json: { generatedAt: new Date(now).toISOString(), rows, error: null, owner, signedIn: owner } }));
   await page.route("**/api/grind/applications**", (r) => {
     const m = r.request().method();
     if (m === "GET") return r.fulfill({ json: { items: [stripe] } });
@@ -631,7 +633,7 @@ test("grind in windows: New application autofills from the board, a pasted link,
   ];
   const posted = [];
   const peeked = [];
-  await page.route("**/api/grind/feed", (r) => r.fulfill({ json: { generatedAt: new Date(now).toISOString(), rows, error: null, owner: true } }));
+  await page.route("**/api/grind/feed", (r) => r.fulfill({ json: { generatedAt: new Date(now).toISOString(), rows, error: null, owner: true, signedIn: true } }));
   await page.route("**/api/grind/peek", (r) => {
     peeked.push(r.request().postDataJSON().url);
     return r.fulfill({ json: { found: { company: "Figma", role: "Product Design Intern", location: "San Francisco, CA" } } });

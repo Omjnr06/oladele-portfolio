@@ -1,40 +1,41 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { HIERARCHY, RESPONDED, metaFor, rankOf } from "../lib/status";
 import { Chip, Search, Segmented } from "./Controls";
-import { Pipeline } from "./Pipeline";
-import { Heatmap } from "./Heatmap";
 import { StatusMenu } from "./StatusMenu";
-import { Ticker } from "./Ticker";
 import { Kbd } from "./Kbd";
 import { LogForm } from "./LogForm";
+import { Card } from "./Card";
 import { emptyDraft } from "../lib/logForm";
 
 const btn = "h-10 rounded-lg border border-line px-4 text-sm text-muted transition-[color,border-color,transform] duration-150 hover:border-line-strong hover:text-fg active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-function Stat({ label, value, format, sub }) {
-  return (
-    <div>
-      <dt className="font-mono text-xs text-muted">{label}</dt>
-      <dd className="mt-1 text-4xl font-semibold leading-none tracking-[-0.025em] text-fg">
-        <Ticker value={value} format={format} />
-        {sub && <span className="ml-2 align-middle font-mono text-xs font-normal tracking-normal text-muted">{sub}</span>}
-      </dd>
+// recharts lives only in this chunk, so it never loads with the board.
+const Insights = dynamic(() => import("./Insights"), {
+  ssr: false,
+  loading: () => (
+    <div aria-hidden className="grid gap-16">
+      <div className="h-16 w-2/3 animate-pulse rounded-[10px] bg-panel motion-reduce:animate-none" />
+      <div className="grid gap-16 lg:grid-cols-[5fr_7fr]">
+        <div className="h-48 animate-pulse rounded-[10px] bg-panel motion-reduce:animate-none" />
+        <div className="h-48 animate-pulse rounded-[10px] bg-panel motion-reduce:animate-none" />
+      </div>
     </div>
-  );
-}
+  ),
+});
 
 const enter = { type: "spring", stiffness: 500, damping: 40 };
 const dateOf = (r) => r.dateApplied || r.created || "";
 const ordered = (rows, sort) => rows.sort((a, b) => (sort === "stage" ? rankOf(a.status) - rankOf(b.status) : 0) || dateOf(b).localeCompare(dateOf(a)));
 
-export function Dashboard({ rows, error, loading, onRetry, onStatusChange, saving, onLog, roles }) {
+export function Dashboard({ rows, events, error, loading, onRetry, onStatusChange, saving, onLog, roles, show }) {
   const [picked, setPicked] = useState([]);
   const [sort, setSort] = useState("stage");
   const [limit, setLimit] = useState(25);
   const [query, setQuery] = useState("");
-  const [logOpen, setLogOpen] = useState(false);
+  const [logOpen, setLogOpen] = useState(show === "log");
   const [draft, setDraft] = useState(emptyDraft);
   const [fresh, setFresh] = useState(null);
   const logBtn = useRef(null);
@@ -97,7 +98,16 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
     reveal(row.id, [row, ...(rows || [])]);
   }, [onLog, reveal, rows, closeLog]);
 
-  // N opens the form from anywhere on the board (not while typing).
+  // Arriving from the board: ?log opens the form (initial state above), ?show=<id> lights up that application.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (arrived.current || !show || show === "log" || !rows) return;
+    if (!rows.some((r) => r.id === show)) return;
+    const f = requestAnimationFrame(() => { arrived.current = true; reveal(show); });
+    return () => cancelAnimationFrame(f);
+  }, [show, rows, reveal]);
+
+  // N opens the form from anywhere on the page (not while typing).
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== "n" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -111,14 +121,14 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
   }, [openLog]);
 
   return (
-    <section id="applications" aria-labelledby="dash-h" className="mt-24 scroll-mt-[calc(var(--controls-h,0px)+16px)] border-t border-line pt-12">
+    <section id="applications" aria-labelledby="dash-h">
       <div className="mb-8 flex flex-wrap items-end gap-4">
         <div>
-          <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.12em] text-accent-2">{"// private · your account"}</p>
-          <h2 id="dash-h" tabIndex={-1} className="outline-none text-[clamp(1.75rem,4vw,2.5rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-fg">Your applications</h2>
+          <h1 id="dash-h" tabIndex={-1} className="outline-none text-[clamp(2.5rem,6vw,4rem)] font-semibold leading-[1.05] tracking-[-0.035em] text-fg">Your applications</h1>
         </div>
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex flex-wrap gap-2">
           <button type="button" onClick={onRetry} className={btn}>Refresh</button>
+          {total > 0 && <a href="/api/grind/applications/export" download className={`flex items-center ${btn}`}>Export CSV</a>}
           <button ref={logBtn} type="button" aria-expanded={logOpen} onClick={() => (logOpen ? closeLog() : openLog())}
             className="group flex h-10 items-center gap-2 rounded-lg border border-accent-2/40 bg-accent-2/10 px-4 text-sm font-medium text-accent-2-200 transition-[background-color,transform] duration-150 hover:bg-accent-2/20 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
@@ -154,27 +164,12 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
       {rows && total === 0 && <p className="py-4 text-sm text-muted">Nothing logged yet. Open a role above and choose Mark applied, or log one you found elsewhere with Log application.</p>}
 
       {rows && total > 0 && (
-        <div className="grid gap-12">
-          <dl className="flex flex-wrap gap-x-12 gap-y-6">
-            <Stat label="applications" value={total} />
-            <Stat label="response rate" value={total ? (responded / total) * 100 : 0} format={(v) => `${Math.round(v)}%`} sub={`${responded} heard back`} />
-            <Stat label="interviewing" value={counts.Interviewing || 0} />
-            <Stat label="offers" value={counts.Offer || 0} />
-          </dl>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+          <Insights rows={rows} events={events} counts={counts} total={total} responded={responded}
+            onReveal={reveal} onStatusChange={onStatusChange} />
 
-          <div>
-            <h3 className="mb-4 text-sm font-semibold text-fg">Pipeline</h3>
-            <Pipeline counts={counts} total={total} active={picked.length === 1 ? picked[0] : null} onSelect={only} />
-          </div>
-
-          <div>
-            <h3 className="mb-4 text-sm font-semibold text-fg">Activity <span className="ml-2 font-mono text-xs font-normal text-muted">last 26 weeks</span></h3>
-            <Heatmap rows={rows} />
-          </div>
-
-          <div>
+          <Card title={<>{picked.length === 1 ? metaFor(picked[0]).label : picked.length ? "Filtered applications" : "All applications"} <span className="ml-2 tabular-nums text-fg/70">{list.length}</span></>} bodyClass="p-4 md:p-6">
             <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <h3 className="text-sm font-semibold text-fg">{picked.length === 1 ? metaFor(picked[0]).label : picked.length ? "Filtered applications" : "All applications"} <span className="ml-2 font-mono text-xs font-normal tabular-nums text-muted">{list.length}</span></h3>
               <div className="order-last basis-full md:order-none md:ml-auto md:max-w-xs md:basis-auto md:flex-1 [&>label]:basis-full">
                 <Search id="app-search" label="Search your applications" placeholder="Search company, role or city" value={query} onChange={search} shortcut />
               </div>
@@ -192,7 +187,7 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
                 </Chip>
               ))}
             </div>
-            <div className="rounded-[10px] border border-line">
+            <div className="rounded-[6px] border border-line paper:bg-[#fffdf8]">
               <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1.6fr)_7rem_13rem] gap-4 rounded-t-[10px] border-b border-line bg-panel px-4 py-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted md:grid">
                 <span>Company</span><span>Role</span><span>Applied</span><span className="text-right">Status</span>
               </div>
@@ -224,7 +219,7 @@ export function Dashboard({ rows, error, loading, onRetry, onStatusChange, savin
                 Show {Math.min(50, list.length - limit)} more · {list.length - limit} left
               </button>
             )}
-          </div>
+          </Card>
         </div>
       )}
       </motion.div>

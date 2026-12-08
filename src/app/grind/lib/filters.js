@@ -42,8 +42,6 @@ export function toQuery(f) {
   return s ? `?${s}` : "";
 }
 
-export const normUrl = (u) => (u || "").trim().replace(/[?#].*$/, "").replace(/\/+$/, "").toLowerCase();
-
 export function bucketOf(seen, now) {
   const age = now - seen;
   return BUCKETS.find((b) => age < b.max).key;

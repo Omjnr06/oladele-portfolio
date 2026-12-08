@@ -1,0 +1,86 @@
+// Grind as a signed-in person (not the owner), against the real test database: the header,
+// logging and changing an application (and its history), isolation, and signing out. Each test makes its own person, so they run independently.
+import { expect, test } from "@playwright/test";
+import { closeDb, db, ready, removeUser, signIn, skipReason } from "./session.mjs";
+
+test.skip(!ready, skipReason);
+
+let me;
+test.beforeEach(async ({ context }) => {
+  me = await signIn(context, { name: "Ada Lovelace" });
+});
+test.afterEach(async () => {
+  if (me) await removeUser(me.id);
+});
+test.afterAll(closeDb);
+
+test("header: greeting, account menu with a masked email, tabs; no owner-only extras", async ({ page }) => {
+  await page.goto("/grind?theme=modern-cyan");
+  await expect(page.getByText("hi, ada")).toBeVisible();
+  const tabs = page.getByRole("navigation", { name: "Grind" });
+  await expect(tabs.getByRole("link", { name: "Board" })).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".written-name").filter({ hasText: "Oladele" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Account: Ada" }).click();
+  await expect(page.getByText(/^e•••@example\.test$/)).toBeVisible();
+  await expect(page.getByText(me.email)).toHaveCount(0);
+  await expect(page.getByText("owner", { exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+});
+
+test("log an application, change its status, see it in the charts and the history", async ({ page }) => {
+  await page.goto("/grind?theme=modern-cyan");
+  await page.getByRole("heading", { name: "Open roles" }).waitFor();
+  // On a slow runner the first keypress can land before the board's shortcuts are wired up,
+  // so keep pressing until it navigates. (Production writes "?log=", dev "?log": both open the form.)
+  await expect(async () => {
+    if (!/\/grind\/applications/.test(page.url())) await page.keyboard.press("n");
+    await expect(page).toHaveURL(/\/grind\/applications\?log(=|&|$)/, { timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
+  const form = page.getByRole("form", { name: "Log an application" });
+  await expect(form).toBeVisible({ timeout: 20_000 });
+  await form.getByRole("combobox", { name: "Company" }).fill("Acme Robotics");
+  await form.getByRole("combobox", { name: "Role" }).fill("Software Engineer Intern");
+  await form.getByRole("button", { name: /^Log application/ }).click();
+  await expect(page.getByText("Logged Acme Robotics.")).toBeVisible({ timeout: 15_000 });
+
+  const row = page.locator("[data-app]").filter({ hasText: "Acme Robotics" });
+  await expect(row).toBeVisible();
+  // the charts load as their own chunk
+  await expect(page.getByRole("img", { name: /Applied 1/ })).toBeVisible({ timeout: 20_000 });
+
+  // the history trigger: creation, then the change (aged past the one-minute undo window first)
+  await db().query(`update application_events set at = at - interval '2 minutes' where user_id = $1`, [me.id]);
+  await row.getByRole("button", { name: /Applied/ }).click();
+  await page.getByRole("option", { name: "Interviewing" }).click();
+  await expect(page.getByText("Acme Robotics moved to Interviewing.")).toBeVisible();
+  await expect.poll(async () => (await db().query(
+    `select from_status, to_status from application_events where user_id = $1 order by at`, [me.id])).rows,
+  ).toEqual([{ from_status: null, to_status: "Applied" }, { from_status: "Applied", to_status: "Interviewing" }]);
+});
+
+test("someone else's applications never show up", async ({ page, browser }) => {
+  const other = await browser.newContext();
+  const them = await signIn(other, { name: "Grace Hopper" });
+  try {
+    await db().query(`insert into applications (user_id, company, status) values ($1, 'Secret Startup', 'Offer')`, [them.id]);
+    await page.goto("/grind/applications?theme=modern-cyan");
+    await expect(page.getByText("Nothing logged yet.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Secret Startup")).toHaveCount(0);
+    const events = await page.request.get("/api/grind/applications/events");
+    expect((await events.json()).events).toEqual([]);
+  } finally {
+    await removeUser(them.id);
+    await other.close();
+  }
+});
+
+test("signing out returns to the public board", async ({ page }) => {
+  await page.goto("/grind/applications?theme=modern-cyan");
+  await page.getByRole("button", { name: "Account: Ada" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForURL(/\/grind(\?|$)/);
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await page.goto("/grind/applications");
+  await expect(page).toHaveURL(/\/grind\/login\?next=%2Fgrind%2Fapplications/);
+});

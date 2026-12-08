@@ -161,16 +161,20 @@ test("grind gets the written name in paper", async ({ page }) => {
 test("paper text sits on the ruled lines, modern is untouched", async ({ page }) => {
   await page.goto("/resume?theme=paper-cream");
   await page.waitForLoadState("networkidle");
-  const offsets = await page.evaluate(() => {
-    const pg = document.querySelector(".paper-page").getBoundingClientRect().top;
-    return [...document.querySelectorAll(".paper-page li")].filter((li) => li.getClientRects().length).slice(0, 8).map((li) => {
-      const cs = getComputedStyle(li);
-      return { lh: cs.lineHeight, mod: Math.round(((li.lastElementChild.getBoundingClientRect().top - pg) % 32) + 32) % 32 };
+  // Text is snapped to the rules after fonts and the page turn settle, which on a slow runner can be
+  // after networkidle, so keep measuring until it has.
+  await expect(async () => {
+    const offsets = await page.evaluate(() => {
+      const pg = document.querySelector(".paper-page").getBoundingClientRect().top;
+      return [...document.querySelectorAll(".paper-page li")].filter((li) => li.getClientRects().length).slice(0, 8).map((li) => {
+        const cs = getComputedStyle(li);
+        return { lh: cs.lineHeight, mod: Math.round(((li.lastElementChild.getBoundingClientRect().top - pg) % 32) + 32) % 32 };
+      });
     });
-  });
-  expect(offsets.length).toBeGreaterThan(3);
-  expect(new Set(offsets.map((o) => o.lh))).toEqual(new Set(["32px"]));
-  expect(new Set(offsets.map((o) => o.mod)).size).toBe(1);
+    expect(offsets.length).toBeGreaterThan(3);
+    expect(new Set(offsets.map((o) => o.lh))).toEqual(new Set(["32px"]));
+    expect(new Set(offsets.map((o) => o.mod)).size).toBe(1);
+  }).toPass({ timeout: 15_000 });
   await page.goto("/resume?theme=modern-cyan");
   await page.waitForLoadState("networkidle");
   expect(await page.locator("[data-snapped]").count()).toBe(0);

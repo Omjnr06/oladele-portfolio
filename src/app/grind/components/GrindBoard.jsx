@@ -2,21 +2,17 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MotionConfig } from "framer-motion";
 import { REGIONS } from "../lib/normalize";
 import { hydrateRows } from "../lib/rows";
-import { DEFAULTS, ago, filterRoles, groupByCompany, groupByFreshness, normUrl, seasonOptions, toQuery } from "../lib/filters";
+import { DEFAULTS, ago, filterRoles, groupByCompany, groupByFreshness, seasonOptions, toQuery } from "../lib/filters";
+import { urlKey } from "@/lib/grind/keys";
 import { Chip, Search, Segmented, Select } from "./Controls";
 import { CompanyList, FreshList } from "./RoleList";
-import { Dashboard } from "./Dashboard";
 import { Ticker } from "./Ticker";
 import { Kbd } from "./Kbd";
 import { ACTIVE } from "../lib/status";
-import { addApplication, addFromRole, listApplications, removeApplication, setApplicationStatus } from "../lib/applications";
+import { addFromRole, listApplications, removeApplication } from "../lib/applications";
 import { Toast } from "./Toast";
-import { Account } from "./Account";
-import SiteNav from "../../components/SiteNav";
-import WrittenName from "../../components/paper/WrittenName";
 
 const VISIT_LAST = "grind_visit_last";
 const VISIT_PREV = "grind_visit_prev";
@@ -31,7 +27,10 @@ function LiveDot({ live }) {
   );
 }
 
-export default function GrindBoard({ feed, owner, account, canSignIn, initial }) {
+const FILTER_KEYS = ["track", "top", "region", "season", "age", "q", "view", "hide"];
+
+export default function GrindBoard({ feed, account, initial }) {
+  const signedIn = !!account;
   const router = useRouter();
   const { generatedAt, error: feedError } = feed;
   const roles = useMemo(() => hydrateRows(feed.rows), [feed.rows]);
@@ -87,11 +86,19 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
     };
   }, [router]);
 
+  // Mirror the filters into the URL. Only the filter params are ours: anything else (?theme=...)
+  // is kept, and nothing is written when they already match, so this never races a navigation.
   useEffect(() => {
-    const qs = toQuery({ ...f, q });
-    const current = new URLSearchParams(window.location.search);
-    if (current.toString().replaceAll("%2C", ",") === qs.slice(1)) return;
-    const t = setTimeout(() => window.history.replaceState(null, "", `${window.location.pathname}${qs}`), 0);
+    const t = setTimeout(() => {
+      if (window.location.pathname !== "/grind") return;
+      const want = new URLSearchParams(toQuery({ ...f, q }).slice(1));
+      const next = new URLSearchParams(window.location.search);
+      for (const k of FILTER_KEYS) next.delete(k);
+      for (const [k, v] of want) next.set(k, v);
+      const qs = next.toString().replaceAll("%2C", ",");
+      if (qs === window.location.search.slice(1).replaceAll("%2C", ",")) return;
+      window.history.replaceState(null, "", `/grind${qs ? `?${qs}` : ""}`);
+    }, 0);
     return () => clearTimeout(t);
   }, [f, q]);
 
@@ -110,7 +117,7 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
       setApplied({ rows, error: null, loading: false });
       setAppliedMap((old) => {
         const m = new Map();
-        for (const r of rows) if (r.link) m.set(normUrl(r.link), { id: r.id, status: r.status, dateApplied: r.dateApplied });
+        for (const r of rows) if (r.link) m.set(urlKey(r.link), { id: r.id, status: r.status, dateApplied: r.dateApplied });
         for (const [k, v] of old) if (v.pending) m.set(k, v);
         return m;
       });
@@ -119,13 +126,13 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
     }
   }, []);
 
-  useEffect(() => { if (owner) loadApplied(); }, [owner, loadApplied]);
+  useEffect(() => { if (signedIn) loadApplied(); }, [signedIn, loadApplied]);
 
-  const isApplied = useCallback((r) => appliedMap.has(normUrl(r.url)), [appliedMap]);
-  const appliedFor = useCallback((r) => appliedMap.get(normUrl(r.url)) || null, [appliedMap]);
+  const isApplied = useCallback((r) => appliedMap.has(urlKey(r.url)), [appliedMap]);
+  const appliedFor = useCallback((r) => appliedMap.get(urlKey(r.url)) || null, [appliedMap]);
 
   const unmark = useCallback(async (r, entry) => {
-    const k = normUrl(r.url);
+    const k = urlKey(r.url);
     setAppliedMap((m) => { const n = new Map(m); n.delete(k); return n; });
     setApplied((a) => ({ ...a, rows: a.rows?.filter((x) => x.id !== entry.id) ?? a.rows }));
     try {
@@ -138,7 +145,7 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
   }, [showToast]);
 
   const mark = useCallback(async (r) => {
-    const k = normUrl(r.url);
+    const k = urlKey(r.url);
     if (mapRef.current.has(k)) return;
     setAppliedMap((m) => new Map(m).set(k, { pending: true, status: "Applied" }));
     try {
@@ -158,65 +165,13 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
     }
   }, [showToast, unmark, loadApplied]);
 
-  // Logged by hand (the Log application form). Errors go back to the form so it can show them in place.
-  const unlog = useCallback(async (row) => {
-    const k = row.link && normUrl(row.link);
-    setApplied((a) => ({ ...a, rows: a.rows?.filter((x) => x.id !== row.id) ?? a.rows }));
-    if (k) setAppliedMap((m) => { const n = new Map(m); n.delete(k); return n; });
-    try {
-      await removeApplication(row.id);
-      showToast({ msg: `Removed ${row.company}.` });
-    } catch (e) {
-      setApplied((a) => ({ ...a, rows: a.rows ? [row, ...a.rows] : a.rows }));
-      if (k) setAppliedMap((m) => new Map(m).set(k, { id: row.id, status: row.status, dateApplied: row.dateApplied }));
-      showToast({ msg: `Couldn't remove ${row.company}${e.message ? ` (${e.message})` : ""}. Try again.`, error: true });
-    }
-  }, [showToast]);
-
-  const logApp = useCallback(async (body) => {
-    const row = await addApplication(body);
-    setApplied((a) => ({ ...a, rows: a.rows ? [row, ...a.rows] : [row] }));
-    if (row.link) setAppliedMap((m) => new Map(m).set(normUrl(row.link), { id: row.id, status: row.status, dateApplied: row.dateApplied }));
-    showToast({ msg: `Logged ${row.company}.`, action: { label: "Undo", run: () => unlog(row) } });
-    return row;
-  }, [showToast, unlog]);
-
   const onUndo = useCallback((r) => {
-    const entry = mapRef.current.get(normUrl(r.url));
+    const entry = mapRef.current.get(urlKey(r.url));
     if (entry?.id) unmark(r, entry);
   }, [unmark]);
 
   const onToggle = useCallback((id) => setOpenId((cur) => (cur === id ? null : id)), []);
 
-  const [saving, setSaving] = useState({});
-  const setStatus = useCallback(async (row, status, { quiet } = {}) => {
-    const prev = row.status;
-    const patchRows = (to) => setApplied((a) => ({ ...a, rows: a.rows?.map((x) => (x.id === row.id ? { ...x, status: to } : x)) ?? a.rows }));
-    const patchMap = (to) => setAppliedMap((m) => {
-      const k = row.link && normUrl(row.link);
-      if (!k || !m.has(k)) return m;
-      return new Map(m).set(k, { ...m.get(k), status: to });
-    });
-    patchRows(status); patchMap(status);
-    setSaving((x) => ({ ...x, [row.id]: true }));
-    try {
-      await setApplicationStatus(row.id, status);
-      if (!quiet) showToast({ msg: `${row.company} moved to ${status}.`, action: { label: "Undo", run: () => setStatus({ ...row, status }, prev, { quiet: true }) } });
-    } catch (e) {
-      patchRows(prev); patchMap(prev);
-      showToast({ msg: `Couldn't update ${row.company}${e.message ? ` (${e.message})` : ""}. Try again.`, error: true });
-    } finally {
-      setSaving((x) => { const n = { ...x }; delete n[row.id]; return n; });
-    }
-  }, [showToast]);
-
-  const jumpToApps = useCallback(() => {
-    const el = document.getElementById("applications");
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    el.querySelector("h2")?.focus({ preventScroll: true });
-  }, []);
   const activeApps = useMemo(() => (applied.rows || []).filter((r) => ACTIVE.has(r.status)).length, [applied.rows]);
 
   const copyLink = useCallback(async (r) => {
@@ -250,13 +205,8 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
       const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
       if (e.key === "/" && !typing) {
         e.preventDefault();
-        // Context-aware: once the applications section reaches the top half of the screen, '/' targets its search.
-        const apps = document.getElementById("applications");
-        const appSearch = document.getElementById("app-search");
-        const inApps = apps && appSearch && apps.getBoundingClientRect().top < window.innerHeight / 2;
-        const target = inApps ? appSearch : searchRef.current;
-        target?.focus();
-        target?.select();
+        searchRef.current?.focus();
+        searchRef.current?.select();
         return;
       }
       if (typing) { if (e.key === "Escape") e.target.blur(); return; }
@@ -271,10 +221,10 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
         next?.scrollIntoView({ block: "nearest" });
       } else if (e.key === "Escape") {
         setOpenId(null);
-      } else if (e.key === "m" && owner) {
+      } else if ((e.key === "m" || e.key === "n") && signedIn) {
         e.preventDefault();
-        jumpToApps();
-      } else if (e.key === "o" || e.key === "c" || (e.key === "a" && owner)) {
+        router.push(e.key === "n" ? "/grind/applications?log" : "/grind/applications");
+      } else if (e.key === "o" || e.key === "c" || (e.key === "a" && signedIn)) {
         const id = e.target.closest?.("li")?.querySelector("[data-row]")?.dataset.row;
         const r = id && roleById.get(id);
         if (!r) return;
@@ -286,25 +236,13 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [owner, roleById, mark, copyLink, jumpToApps]);
+  }, [signedIn, roleById, mark, copyLink, router]);
 
-  const ctx = { now, since, owner, openId, onToggle, onMark: mark, onUndo, onCopy: copyLink, appliedFor };
+  const ctx = { now, since, signedIn, openId, onToggle, onMark: mark, onUndo, onCopy: copyLink, appliedFor };
   const isLive = genTs && now - genTs < 45 * 6e4;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <main className="relative flex min-h-screen w-full flex-row bg-ink text-fg selection:bg-accent selection:text-ink">
-        <SiteNav page="grind" />
-        <div className="relative min-w-0 flex-1 overflow-x-clip">
-        <div aria-hidden className="bg-journal-dots pointer-events-none absolute inset-0 opacity-60 paper:hidden" />
-        <div ref={wrapRef} className="relative mx-auto max-w-6xl px-4 pb-24 pt-12 md:px-8 md:pt-16">
-          <Link href="/projects" className="mb-12 inline-flex h-10 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-muted transition-[color] duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
-            <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
-            Back to projects
-          </Link>
-
-          <WrittenName className="mb-10" />
-
+        <div ref={wrapRef}>
           <header className="mb-8 grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
             <div>
               <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.12em] text-accent">{"// grind · live pipeline feed"}</p>
@@ -332,13 +270,13 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
               <Segmented id="view" label="Group by" value={f.view} onChange={(v) => set({ view: v })}
                 options={[{ value: "fresh", label: "Freshness" }, { value: "company", label: "Company" }]} />
               <Search ref={searchRef} value={f.q} onChange={(v) => set({ q: v })} shortcut />
-              {owner && (
-                <button type="button" onClick={jumpToApps}
+              {signedIn && (
+                <Link href="/grind/applications"
                   className="flex h-10 shrink-0 items-center gap-2 rounded-lg border border-accent-2/40 bg-accent-2/10 px-3 text-sm font-medium text-accent-2-200 transition-[background-color,transform] duration-150 hover:bg-accent-2/20 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   My applications
                   {applied.rows && <span className="font-mono text-[11px] tabular-nums text-accent-2-300">{activeApps} active</span>}
                   <span aria-hidden className="hidden md:inline-flex"><Kbd>m</Kbd></span>
-                </button>
+                </Link>
               )}
             </div>
             <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
@@ -347,7 +285,7 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
               <Select label="Term" value={f.season} onChange={(v) => set({ season: v })}
                 options={[{ value: "all", label: "Any term" }, ...seasons]} />
               <Chip active={f.top} onClick={() => set({ top: !f.top })}>Top companies</Chip>
-              {owner && <Chip tone="private" active={f.hideApplied} onClick={() => set({ hideApplied: !f.hideApplied })}>Hide applied</Chip>}
+              {signedIn && <Chip tone="private" active={f.hideApplied} onClick={() => set({ hideApplied: !f.hideApplied })}>Hide applied</Chip>}
               <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-line" />
               {REGIONS.filter((g) => regionCounts[g] || f.regions.includes(g)).map((g) => (
                 <Chip key={g} active={f.regions.includes(g)} count={regionCounts[g]} onClick={() => toggleRegion(g)}>{g}</Chip>
@@ -369,9 +307,9 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
               <span><Kbd>↵</Kbd> expand</span>
               <span><Kbd>o</Kbd> open</span>
               <span><Kbd>c</Kbd> copy link</span>
-              {owner && <span><Kbd>a</Kbd> mark applied</span>}
-              {owner && <span><Kbd>m</Kbd> my applications</span>}
-              {owner && <span><Kbd>n</Kbd> log application</span>}
+              {signedIn && <span><Kbd>a</Kbd> mark applied</span>}
+              {signedIn && <span><Kbd>m</Kbd> my applications</span>}
+              {signedIn && <span><Kbd>n</Kbd> log application</span>}
             </span>
           </div>
 
@@ -397,13 +335,7 @@ export default function GrindBoard({ feed, owner, account, canSignIn, initial })
             <FreshList key={toQuery(live)} groups={groups} ctx={ctx} />
           )}
 
-          {owner && <Dashboard rows={applied.rows} error={applied.error} loading={applied.loading} onRetry={loadApplied} onStatusChange={setStatus} saving={saving} onLog={logApp} roles={roles} />}
-
-          <Account account={account} canSignIn={canSignIn} />
-        </div>
         <Toast toast={toast} onDismiss={dismiss} />
         </div>
-      </main>
-    </MotionConfig>
   );
 }

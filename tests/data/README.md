@@ -20,3 +20,13 @@ GRIND_BACKEND_DIR=../grind-backend npm run test:data
 ```
 
 Never point these at Neon: the tests wipe the `user` table.
+
+## Signed-in browser tests
+
+`npm run test:signed-in` drives the real site as a regular (non-owner) person. It needs the same
+database plus a production build (`npm run build`):
+
+    TEST_ADMIN_URL=<admin url> GRIND_DATABASE_URL=<app url> npm run test:signed-in
+
+`tests/signed-in/session.mjs` writes a person and a session straight into the test database and sets
+Better Auth's signed cookie, so no email or Google sign-in is involved. Test databases only.
