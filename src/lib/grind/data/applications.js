@@ -68,6 +68,11 @@ export async function update(tx, id, patch) {
     }
   }
   if (!sets.length) throw new HttpError(400, "INVALID", "Nothing to change.");
+  // A link you already track on another application: say which one, so the UI can show it.
+  if ("link" in patch) {
+    const existing = await activeIdForKey(tx, urlKey(patch.link) || null);
+    if (existing && existing !== id) conflict({ code: "23505" }, existing);
+  }
   try {
     const { rows } = await tx.query(
       `update applications set ${sets.join(", ")} where id = $1 and user_id = $2 and archived_at is null

@@ -621,6 +621,19 @@ test("grind in windows: public view hides top companies, sign-in goes to Grind, 
   await expect(g.getByRole("status")).toContainText("Stripe moved to Interviewing.");
   await expect(g.locator(".ga-stats")).toContainText("Interviewing1");
   await expect(g.locator(".wa-status")).toContainText("2 applications, 2 active");
+
+  // Properties: the New application dialog in edit mode; OK sends only what changed
+  let patched = null;
+  page.on("request", (r) => { if (r.method() === "PATCH" && r.url().includes("/api/grind/applications/")) patched = r.postDataJSON(); });
+  await apps.getByRole("option", { name: /Stripe/ }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Properties…" }).click();
+  const props = g.getByRole("dialog", { name: "Stripe Properties" });
+  await expect(props.getByRole("combobox", { name: "Role:" })).toHaveValue("Software Engineer Intern");
+  await props.getByRole("textbox", { name: "Notes:" }).fill("Recruiter: Sam");
+  await props.getByRole("button", { name: "OK" }).click();
+  await expect(props).toHaveCount(0);
+  await expect(g.getByRole("status")).toContainText("Saved Stripe.");
+  expect(patched).toEqual({ notes: "Recruiter: Sam" });
 });
 
 test("grind in windows: New application autofills from the board, a pasted link, and never overwrites what you typed", async ({ page }, info) => {

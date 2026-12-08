@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { hydrateRows } from "../lib/rows";
-import { addApplication, listApplications, listEvents, removeApplication, setApplicationStatus } from "../lib/applications";
+import { addApplication, listApplications, listEvents, removeApplication, restoreApplication, setApplicationStatus, updateApplication } from "../lib/applications";
 import { Dashboard } from "./Dashboard";
 import { Toast } from "./Toast";
 
@@ -56,6 +56,41 @@ export default function ApplicationsView({ feedRows, show }) {
     }
   }, [showToast]);
 
+  // Save changes from the edit panel. Throws, so the panel can show the problem on the field.
+  const edit = useCallback(async (row, patch) => {
+    const item = await updateApplication(row.id, patch);
+    setApplied((a) => ({ ...a, rows: a.rows?.map((x) => (x.id === row.id ? item : x)) ?? a.rows }));
+    if (item.status !== row.status) setEvents((ev) => [...ev, { id: row.id, from: row.status, to: item.status, at: new Date().toISOString() }]);
+    showToast({ msg: `Saved ${item.company}.` });
+    return item;
+  }, [showToast]);
+
+  // Remove from the edit panel, with Undo (removed rows are kept 30 days).
+  const remove = useCallback(async (row) => {
+    setApplied((a) => ({ ...a, rows: a.rows?.filter((x) => x.id !== row.id) ?? a.rows }));
+    try {
+      await removeApplication(row.id);
+      showToast({
+        msg: `Removed ${row.company}.`,
+        action: {
+          label: "Undo",
+          run: async () => {
+            try {
+              const back = await restoreApplication(row.id);
+              setApplied((a) => ({ ...a, rows: a.rows ? [back, ...a.rows.filter((x) => x.id !== back.id)] : [back] }));
+              showToast({ msg: `${row.company} is back.` });
+            } catch (e) {
+              showToast({ msg: `Couldn't bring back ${row.company}${e.message ? ` (${e.message})` : ""}.`, error: true });
+            }
+          },
+        },
+      });
+    } catch (e) {
+      setApplied((a) => ({ ...a, rows: a.rows ? [row, ...a.rows] : a.rows }));
+      showToast({ msg: `Couldn't remove ${row.company}${e.message ? ` (${e.message})` : ""}. Try again.`, error: true });
+    }
+  }, [showToast]);
+
   const logApp = useCallback(async (body) => {
     const row = await addApplication(body);
     setApplied((a) => ({ ...a, rows: a.rows ? [row, ...a.rows] : [row] }));
@@ -66,7 +101,7 @@ export default function ApplicationsView({ feedRows, show }) {
   return (
     <>
       <Dashboard rows={applied.rows} events={events} error={applied.error} loading={applied.loading} onRetry={load}
-        onStatusChange={setStatus} saving={saving} onLog={logApp} roles={roles} show={show} />
+        onStatusChange={setStatus} saving={saving} onLog={logApp} onEdit={edit} onRemove={remove} roles={roles} show={show} />
       <Toast toast={toast} onDismiss={dismiss} />
     </>
   );

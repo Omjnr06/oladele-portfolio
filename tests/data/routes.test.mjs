@@ -122,6 +122,15 @@ describe("api routes", { skip }, () => {
     assert.equal(res.status, 409);
     assert.deepEqual(await errOf(res), { code: "ALREADY_TRACKED", message: "You're already tracking this link.", id: item.id });
 
+    // editing another application's link to one you already track names the one that has it
+    const { item: other } = await (await call("add", { body: { company: "Brex", link: "https://brex.com/j/2" } })).json();
+    res = await call("update", { id: other.id, body: { link: "https://ramp.com/j/1" } });
+    assert.equal(res.status, 409);
+    assert.deepEqual(await errOf(res), { code: "ALREADY_TRACKED", message: "You're already tracking this link.", id: item.id });
+    res = await call("update", { id: item.id, body: { link: "https://ramp.com/j/1?ref=b" } });
+    assert.equal(res.status, 200, "its own link, written differently, is fine");
+    assert.equal((await call("remove", { id: other.id })).status, 200);
+
     res = await call("update", { id: item.id, body: { status: "Interviewing" } });
     assert.equal((await res.json()).item.status, "Interviewing");
     assert.equal((await call("update", { id: item.id, body: {} })).status, 400);
@@ -133,7 +142,7 @@ describe("api routes", { skip }, () => {
     assert.equal((await (await call("list")).json()).items.length, 1);
 
     const { events } = await (await call("events")).json();
-    assert.deepEqual(events.map((e) => [e.application_id, e.from_status, e.to_status]),
+    assert.deepEqual(events.filter((e) => e.application_id === item.id).map((e) => [e.application_id, e.from_status, e.to_status]),
       [[item.id, null, "Interviewing"]], "a change within a minute of logging folds into the creation");
     const me = user;
     user = { id: B };

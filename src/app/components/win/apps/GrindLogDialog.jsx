@@ -9,7 +9,8 @@ import { AutoInput } from "@/app/grind/components/AutoInput";
 const auto = { wrap: "gr-ac", input: "gr-ac-input", ghost: "gr-ac-ghost", list: "gr-ac-list", option: "gr-ac-opt", active: "is-active", hint: "gr-ac-hint" };
 
 /** Windows look for the Log application form: same logic as the board's (logForm.js + autofill). */
-export default function GrindLogDialog({ draft, setDraft, roles, apps, onSubmit, onCancel, onShow }) {
+export default function GrindLogDialog({ draft, setDraft, roles, apps, onSubmit, onCancel, onShow, mode = "new" }) {
+  const edit = mode === "edit";
   const uid = useId();
   const id = (k) => `${uid}-${k}`;
   const first = useRef(null);
@@ -79,9 +80,9 @@ export default function GrindLogDialog({ draft, setDraft, roles, apps, onSubmit,
         else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); formRef.current?.requestSubmit(); }
       }}>
       <form ref={formRef} className="gr-dlg-box gr-new" onSubmit={submit} noValidate>
-        <p id={id("h")} className="gr-dlg-head">New application</p>
+        <p id={id("h")} className="gr-dlg-head">{edit ? `${draft.company || "Application"} Properties` : "New application"}</p>
         <div className="gr-dlg-body">
-          <p className="wa-dim">Log one you found off the board. Paste the link first: Grind fills in what it can.</p>
+          {!edit && <p className="wa-dim">Log one you found off the board. Paste the link first: Grind fills in what it can.</p>}
           <div className="gr-new-grid">
             <label htmlFor={id("link")}>Link:</label>
             <div>
@@ -159,7 +160,7 @@ export default function GrindLogDialog({ draft, setDraft, roles, apps, onSubmit,
           {errors.form && <p role="alert" className="gr-dlg-err">{errors.form}</p>}
         </div>
         <div className="gr-dlg-foot">
-          <button type="submit" className="wa-btn wa-btn--default" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+          <button type="submit" className="wa-btn wa-btn--default" disabled={busy}>{busy ? "Saving…" : edit ? "OK" : "Save"}</button>
           <button type="button" className="wa-btn" onClick={onCancel}>Cancel</button>
         </div>
       </form>
