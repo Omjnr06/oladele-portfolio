@@ -2,7 +2,7 @@
 // up with the row, and the status timeline.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { changesFrom, draftFromRow, historyOf, rebase } from "../../src/app/grind/lib/editForm.js";
+import { changesFrom, draftFromRow, editProblems, historyOf, rebase } from "../../src/app/grind/lib/editForm.js";
 
 const row = {
   id: "a1", company: "Stripe", role: "SWE Intern", link: "https://stripe.com/jobs/1", location: "Toronto",
@@ -59,4 +59,13 @@ test("a kept draft follows the row for untouched fields and keeps what you chang
   assert.deepEqual(changesFrom(d, moved), { notes: "call Sam" }, "so Save won't undo the list's change");
   // you changed the status too: yours wins
   assert.equal(rebase({ base: row, draft: { ...draftFromRow(row), status: "Offer" } }, moved).status, "Offer");
+});
+
+test("a saved date that reads as tomorrow (server UTC) doesn't block saving other fields; a new one still does", () => {
+  const evening = new Date("2026-12-08T21:00:00"); // local; the server's UTC date is already the 9th
+  const utcDated = { ...row, dateApplied: "2026-12-09" };
+  const d = draftFromRow(utcDated);
+  assert.deepEqual(editProblems({ ...d, notes: "x" }, utcDated, evening), {});
+  assert.deepEqual(editProblems({ ...d, date: "2026-12-10" }, utcDated, evening), { date: "That date is in the future." });
+  assert.deepEqual(editProblems({ ...d, company: "" }, utcDated, evening), { company: "Add the company name." });
 });

@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, m as motion } from "framer-motion";
+import { DeleteAccount } from "./DeleteAccount";
 import { authClient } from "@/lib/grind/auth-client";
 import WrittenName from "../../components/paper/WrittenName";
 import TypedText from "../../components/TypedText";
@@ -19,6 +20,7 @@ function AccountChip({ account }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const wrap = useRef(null);
   const btn = useRef(null);
   const menuId = useId();
@@ -70,10 +72,21 @@ function AccountChip({ account }) {
                 className={`flex h-10 w-full items-center rounded-md px-2 text-left text-sm text-fg/85 transition-[background-color,color] duration-150 hover:bg-bright/[0.06] hover:text-fg disabled:opacity-60 ${focusRing}`}>
                 {busy ? "Signing out…" : "Sign out"}
               </button>
+              {account.role !== "owner" && (
+                <button type="button" onClick={() => { setOpen(false); setDeleting(true); }}
+                  className={`flex h-10 w-full items-center rounded-md px-2 text-left text-sm text-muted transition-[background-color,color] duration-150 hover:bg-err/10 hover:text-err-soft ${focusRing}`}>
+                  Delete my account…
+                </button>
+              )}
             </div>
+            <p className="flex gap-4 border-t border-line px-2 pb-1 pt-2 text-xs text-muted">
+              <Link href="/grind/privacy" className={`transition-[color] duration-150 hover:text-fg ${focusRing}`}>Privacy</Link>
+              <Link href="/grind/terms" className={`transition-[color] duration-150 hover:text-fg ${focusRing}`}>Terms</Link>
+            </p>
           </motion.div>
         )}
       </AnimatePresence>
+      {deleting && <DeleteAccount onClose={() => { setDeleting(false); btn.current?.focus(); }} />}
     </div>
   );
 }

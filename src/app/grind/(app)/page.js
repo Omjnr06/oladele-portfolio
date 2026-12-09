@@ -11,5 +11,15 @@ export const metadata = {
 export default async function GrindPage({ searchParams }) {
   const sp = await searchParams;
   const [feed, account] = await Promise.all([getFeed(), getUser()]);
-  return <GrindBoard feed={feed} account={account} initial={parseParams(sp)} />;
+  const deleted = sp.deleted === "1" && !account;
+  return (
+    <>
+      {deleted && (
+        <p role="status" className="mb-8 rounded-[10px] border border-line bg-panel px-4 py-3 text-sm text-fg/85 paper:rounded-[4px]">
+          Your Grind account and everything in it has been deleted.
+        </p>
+      )}
+      <GrindBoard feed={feed} account={account} initial={parseParams(sp)} />
+    </>
+  );
 }

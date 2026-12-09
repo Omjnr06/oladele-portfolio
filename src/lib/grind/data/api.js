@@ -1,7 +1,8 @@
 // What each /api/grind route does once makeRoute (http.js) has let the request through.
+import * as account from "./account.js";
 import * as applications from "./applications.js";
 import * as settings from "./settings.js";
-import { applicationPatch, newApplication, parse, peekRequest, settings as settingsSchema, uuid } from "./schema.js";
+import { applicationPatch, deleteAccount, newApplication, parse, peekRequest, settings as settingsSchema, uuid } from "./schema.js";
 import { HttpError } from "./tx.js";
 import { peek } from "../peek.js";
 
@@ -46,6 +47,12 @@ export const api = {
         "x-content-type-options": "nosniff",
       },
     });
+  },
+  deleteAccount: async ({ tx, body, user }) => {
+    parse(deleteAccount, body);
+    const gone = await account.remove(tx, user);
+    const headers = account.clearSessionCookies(new Headers({ "content-type": "application/json", "cache-control": "no-store" }));
+    return new Response(JSON.stringify({ deleted: true, ...gone }), { status: 200, headers });
   },
   getSettings: async ({ tx }) => ({ settings: await settings.get(tx) }),
   saveSettings: async ({ tx, body }) => ({ settings: await settings.save(tx, parse(settingsSchema, body)) }),

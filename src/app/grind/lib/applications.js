@@ -1,3 +1,5 @@
+import { today } from "./logForm";
+
 // Browser side of /api/grind/applications. Rows come back in the shape the board, dashboard and
 // Windows app already use (dateApplied, created), so the UI didn't have to change.
 
@@ -56,6 +58,8 @@ export async function addFromRole(r) {
     location: clip(r.location, 300),
     link: /^https?:\/\//i.test(r.url || "") ? clip(r.url, 2000) : null,
     source: clip(r.source, 100),
+    // the day in your timezone, not the server's (UTC is already tomorrow on a North American evening)
+    date_applied: today(),
   };
   try {
     const j = await call(BASE, { method: "POST", headers: JSON_HEADERS, body: JSON.stringify(body) });
@@ -99,4 +103,9 @@ export async function updateApplication(id, patch) {
 export async function setApplicationStatus(id, status) {
   const j = await call(`${BASE}/${encodeURIComponent(id)}`, { method: "PATCH", headers: JSON_HEADERS, body: JSON.stringify({ status }) });
   return toRow(j.item);
+}
+
+/** Delete your account and everything in it. Resolves to { deleted, applications }. */
+export async function deleteAccount() {
+  return call("/api/grind/account/delete", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ confirm: "delete" }) });
 }

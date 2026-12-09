@@ -1,7 +1,7 @@
 // Editing an application you already track. Kept free of React so it can be unit tested. It reuses
 // the Log application form's draft shape, checks and request body (logForm.js), so a value that
 // can't be logged can't be saved either, and the server's rules never come as a surprise.
-import { SOURCES, toPayload } from "./logForm.js";
+import { SOURCES, check, toPayload } from "./logForm.js";
 
 /** A saved application (the client row shape) -> the form draft. */
 export function draftFromRow(r) {
@@ -51,4 +51,15 @@ export function rebase(entry, row) {
   if (!entry) return now;
   const was = draftFromRow(entry.base);
   return Object.fromEntries(Object.keys(now).map((k) => [k, entry.draft[k] === was[k] ? now[k] : entry.draft[k]]));
+}
+
+/**
+ * What stops Save: the Log form's checks, except a date you didn't touch. Rows marked applied before
+ * the board sent local dates were dated by the server in UTC, so in the evening (west of UTC) a saved
+ * date can read as "tomorrow"; that mustn't block saving some other field.
+ */
+export function editProblems(draft, row, now = new Date()) {
+  const problems = check(draft, now);
+  if (draft.date === draftFromRow(row).date) delete problems.date;
+  return problems;
 }
