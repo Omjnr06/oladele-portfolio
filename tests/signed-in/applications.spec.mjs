@@ -84,3 +84,39 @@ test("signing out returns to the public board", async ({ page }) => {
   await page.goto("/grind/applications");
   await expect(page).toHaveURL(/\/grind\/login\?next=%2Fgrind%2Fapplications/);
 });
+
+test("delete my account: typed confirmation, then everything is gone and you're signed out", async ({ page }) => {
+  await db().query(`insert into applications (user_id, company, status) values ($1, 'Acme', 'Applied'), ($1, 'Globex', 'Offer')`, [me.id]);
+  await page.goto("/grind/applications?theme=modern-cyan");
+  await page.getByRole("button", { name: "Account: Ada" }).click();
+  await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/grind/privacy");
+  await page.getByRole("button", { name: "Delete my account…" }).click();
+
+  const dlg = page.getByRole("dialog", { name: "Delete your Grind account?" });
+  await expect(dlg).toBeVisible();
+  await expect(dlg.getByText(/your 2 applications/)).toBeVisible();
+  const del = dlg.getByRole("button", { name: "Delete my account" });
+  await expect(del).toBeDisabled();
+  await dlg.getByRole("textbox").fill("delet");
+  await expect(del).toBeDisabled();
+  // Cancel really cancels
+  await dlg.getByRole("button", { name: "Cancel" }).click();
+  await expect(dlg).toBeHidden();
+  expect((await db().query(`select count(*)::int as n from "user" where id = $1`, [me.id])).rows[0].n).toBe(1);
+
+  await page.getByRole("button", { name: "Account: Ada" }).click();
+  await page.getByRole("button", { name: "Delete my account…" }).click();
+  await dlg.getByRole("textbox").fill("delete");
+  await dlg.getByRole("button", { name: "Delete my account" }).click();
+
+  await page.waitForURL(/\/grind\?deleted=1$/);
+  await expect(page.getByText("Your Grind account and everything in it has been deleted.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Account:/ })).toHaveCount(0);
+  const { rows: [left] } = await db().query(
+    `select (select count(*) from "user" where id = $1)::int as u, (select count(*) from "session" where "userId" = $1)::int as s,
+            (select count(*) from applications where user_id = $1)::int as apps`, [me.id]);
+  expect(left).toEqual({ u: 0, s: 0, apps: 0 });
+  expect((await page.request.get("/api/grind/applications")).status()).toBe(401);
+  me = null; // already gone: nothing for afterEach to remove
+});

@@ -23,6 +23,7 @@ describe("api routes", { skip }, () => {
     events: ["GET", "/applications/events", api.listEvents],
     getSettings: ["GET", "/settings", api.getSettings],
     saveSettings: ["PUT", "/settings", api.saveSettings],
+    deleteAccount: ["POST", "/account/delete", api.deleteAccount],
   };
 
   function call(name, { body, headers = {}, id, raw } = {}) {
@@ -73,14 +74,60 @@ describe("api routes", { skip }, () => {
       { "sec-fetch-site": "same-site", origin: ORIGIN },
       { origin: "" , "sec-fetch-site": "" },
     ];
-    for (const name of ["add", "update", "remove", "restore", "saveSettings"]) {
+    for (const name of ["add", "update", "remove", "restore", "saveSettings", "deleteAccount"]) {
       for (const headers of tricks) {
-        const res = await call(name, { headers, body: { company: "x" } });
+        const res = await call(name, { headers, body: name === "deleteAccount" ? { confirm: "delete" } : { company: "x" } });
         assert.equal(res.status, 403, `${name} ${JSON.stringify(headers)}`);
       }
     }
     const { rows } = await admin.query("select count(*)::int as n from applications");
     assert.equal(rows[0].n, 0);
+  });
+
+  test("deleting your account takes everything of yours with it, and nothing of anyone else's", async () => {
+    // A and B each get two applications (one with history), a session and a sign-in account; A also settings.
+    for (const who of [A, B]) {
+      user = { id: who };
+      const { item } = await (await call("add", { body: { company: `Co ${who}`, link: `https://x.test/${who}` } })).json();
+      await call("add", { body: { company: `Co2 ${who}` } });
+      await call("update", { id: item.id, body: { status: "Interviewing" } });
+      await admin.query(`insert into "session" (id, "userId", token, "expiresAt", "createdAt", "updatedAt") values ($1, $2, $1, now() + interval '1 day', now(), now())`, [`s-${who}`, who]);
+      await admin.query(`insert into "account" (id, "userId", "accountId", "providerId", "createdAt", "updatedAt") values ($1, $2, $1, 'google', now(), now())`, [`a-${who}`, who]);
+    }
+    user = { id: A };
+    assert.equal((await call("saveSettings", { body: { tracks: [], regions: [], terms: [], targets: [] } })).status, 200);
+    const left = async (who) => (await admin.query(
+      `select (select count(*) from "user" where id = $1)::int as u, (select count(*) from "session" where "userId" = $1)::int as s,
+              (select count(*) from "account" where "userId" = $1)::int as a, (select count(*) from applications where user_id = $1)::int as apps,
+              (select count(*) from application_events where user_id = $1)::int as ev, (select count(*) from user_settings where user_id = $1)::int as st`,
+      [who])).rows[0];
+    const before = await left(A);
+    assert.ok(before.ev > 0 && before.st === 1, "history and settings exist before");
+
+    // it has to be asked for in so many words
+    assert.equal((await call("deleteAccount", { body: {} })).status, 400);
+    assert.equal((await call("deleteAccount", { body: { confirm: "yes" } })).status, 400);
+    assert.equal((await left(A)).u, 1);
+
+    const res = await call("deleteAccount", { body: { confirm: "delete" } });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { deleted: true, applications: 2 });
+    const cookies = res.headers.getSetCookie();
+    for (const c of ["grind.session_token", "__Secure-grind.session_token", "grind.session_data", "__Secure-grind.session_data"]) {
+      assert.ok(cookies.some((x) => x.startsWith(`${c}=;`) && /Max-Age=0/.test(x)), `clears ${c}`);
+    }
+    assert.deepEqual(await left(A), { u: 0, s: 0, a: 0, apps: 0, ev: 0, st: 0 });
+    const b = await left(B);
+    assert.deepEqual({ u: b.u, s: b.s, a: b.a, apps: b.apps }, { u: 1, s: 1, a: 1, apps: 2 }, "B is untouched");
+    assert.ok(b.ev > 0);
+  });
+
+  test("the owner account can't be deleted from the site", async () => {
+    user = { id: A, role: "owner" };
+    const res = await call("deleteAccount", { body: { confirm: "delete" } });
+    assert.equal(res.status, 403);
+    assert.equal((await errOf(res)).code, "OWNER");
+    assert.equal((await admin.query(`select count(*)::int as n from "user" where id = $1`, [A])).rows[0].n, 1);
   });
 
   test("bodies must be JSON and small", async () => {

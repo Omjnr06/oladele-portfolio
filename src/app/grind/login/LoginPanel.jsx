@@ -232,7 +232,9 @@ export default function LoginPanel({ next, error, beta }) {
               )}
 
               <p className="mt-8 border-t border-line pt-4 text-xs leading-relaxed text-muted paper:border-dashed">
-                {beta ? "Invite-only during the beta. " : ""}No passwords: Google or a one-time email link. Grind keeps your email, name, settings and applications, nothing else.
+                {beta ? "Invite-only during the beta. " : ""}No passwords: Google or a one-time email link. By continuing you agree to the{" "}
+                <a href="/grind/terms" className="text-fg/80 underline decoration-line-strong underline-offset-2 hover:text-accent">Terms</a> and{" "}
+                <a href="/grind/privacy" className="text-fg/80 underline decoration-line-strong underline-offset-2 hover:text-accent">Privacy policy</a>.
               </p>
             </div>
           </motion.section>

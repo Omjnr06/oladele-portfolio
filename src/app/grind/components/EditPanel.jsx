@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { STATUSES, metaFor } from "../lib/status";
-import { LIMITS, SOURCES, check, fromIssues, today } from "../lib/logForm";
-import { changesFrom, historyOf } from "../lib/editForm";
+import { LIMITS, SOURCES, fromIssues, today } from "../lib/logForm";
+import { changesFrom, editProblems, historyOf } from "../lib/editForm";
 import { suggestCompanies, suggestLocations, suggestRoles } from "../lib/autofill";
 import { AutoInput } from "./AutoInput";
 import { Chip, Segmented } from "./Controls";
@@ -47,7 +47,7 @@ export function EditPanel({ row, events, index, draft, setDraft, onSave, onCance
   const submit = async (e) => {
     e?.preventDefault();
     if (busy || !dirty) return;
-    const problems = check(draft);
+    const problems = editProblems(draft, row);
     setErrors(problems);
     if (Object.keys(problems).length) {
       formRef.current?.querySelector(`#${CSS.escape(id(Object.keys(problems)[0]))}`)?.focus();

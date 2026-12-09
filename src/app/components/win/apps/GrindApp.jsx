@@ -14,6 +14,7 @@ import WinIcon from "../icons";
 import DetailsList from "./DetailsList";
 import GrindApplications from "./GrindApplications";
 import GrindLogDialog from "./GrindLogDialog";
+import GrindDeleteDialog from "./GrindDeleteDialog";
 import "./apps.css";
 import "./list.css";
 import "./taskmgr.css";
@@ -117,6 +118,7 @@ export default function GrindApp() {
   const [saving, setSaving] = useState({});
   const [logging, setLogging] = useState(false);
   const [logDraft, setLogDraft] = useState(emptyDraft);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [editing, setEditing] = useState(null); // { row, draft } while the Properties dialog is open
   const q = useDeferredValue(f.q);
   const view = signedIn ? tab : "roles";
@@ -460,6 +462,13 @@ export default function GrindApp() {
                     <WinIcon name="user" className="wa-nav-ico" />
                     Sign out
                   </button>
+                  {!owner && (
+                    <button type="button" className="wa-nav-item" onClick={() => setDeletingAccount(true)}>
+                      Delete account…
+                    </button>
+                  )}
+                  <a className="wa-nav-item" href="/grind/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
+                  <a className="wa-nav-item" href="/grind/terms" target="_blank" rel="noopener noreferrer">Terms</a>
                 </>
               )}
             </nav>
@@ -556,6 +565,7 @@ export default function GrindApp() {
         )}
       </div>
       {signing && <SignIn onCancel={() => setSigning(false)} />}
+      {deletingAccount && signedIn && <GrindDeleteDialog count={apps.rows?.length ?? null} onCancel={() => setDeletingAccount(false)} />}
       {editing && signedIn && (
         <GrindLogDialog mode="edit" draft={editing.draft} setDraft={(fn) => setEditing((x) => x && { ...x, draft: typeof fn === "function" ? fn(x.draft) : fn })}
           roles={feed.roles} apps={apps.rows} onSubmit={saveProps} onCancel={() => setEditing(null)}
