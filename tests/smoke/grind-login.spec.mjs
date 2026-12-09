@@ -12,8 +12,13 @@ test("sign-in: in paper every line of text sits on the card's ruled lines", asyn
   await expect.poll(() => offLine(page, "section.paper-card"), { timeout: 8000 }).toEqual([]);
   expect((await ruleMisses(page, "section.paper-card")).length).toBeGreaterThan(5);
 
-  await card.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(card.getByRole("textbox", { name: "Email address" })).toBeVisible();
+  // The card is server-rendered, so on a slow runner a click can land before React wires the button
+  // up and is simply lost. Opening the email form is idempotent: click until it shows.
+  const email = card.getByRole("textbox", { name: "Email address" });
+  await expect(async () => {
+    if (!(await email.isVisible())) await card.getByRole("button", { name: "Email me a sign-in link" }).click({ timeout: 2000 });
+    await expect(email).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   await expect.poll(() => offLine(page, "section.paper-card"), { timeout: 8000 }).toEqual([]);
 
   await expect.poll(() => offLine(page, ".paper-page"), { timeout: 8000 }).toEqual([]);

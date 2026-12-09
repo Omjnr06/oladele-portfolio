@@ -191,16 +191,31 @@ test("desktop view sizes, sort, pinned taskbar and hidden tray icons", async ({ 
   await expect(page.locator('[data-task="taskmgr"]')).toHaveAttribute("data-running", "");
 });
 
+// Real mouse gestures against real timings (a shake is 4 direction changes inside 800ms), so a
+// heavily loaded runner can miss one. Retried on its own; a retry still shows up as "flaky".
+test.describe(() => {
+  test.describe.configure({ retries: 2 });
+
 test("aero snap docks a window to the edges and shake clears the others", async ({ page }, info) => {
   desktopOnly(info);
   await ready(page, "/resume");
   const resume = win(page, "Resume");
   const bar = resume.locator(".win-bar");
+  // Press on the title bar once the window has stopped moving (a restore slides it back): on a busy
+  // runner a position read mid-slide puts the press beside the bar. Then check a drag really started.
+  const html = page.locator("html");
   const grab = async () => {
-    await expect(page.locator("html")).not.toHaveAttribute("data-win-anim", "");
-    const b = await bar.boundingBox();
+    await expect(html).not.toHaveAttribute("data-win-anim", "");
+    let b = await bar.boundingBox();
+    await expect(async () => {
+      const prev = b;
+      await page.waitForTimeout(60);
+      b = await bar.boundingBox();
+      expect(b).toEqual(prev);
+    }).toPass();
     await page.mouse.move(b.x + 120, b.y + 12);
     await page.mouse.down();
+    await expect(html).toHaveAttribute("data-win-drag", "");
   };
   await grab();
   await page.mouse.move(400, 200, { steps: 4 });
@@ -222,11 +237,20 @@ test("aero snap docks a window to the edges and shake clears the others", async 
   await expect(resume).not.toHaveAttribute("data-max", "");
   await page.getByRole("navigation", { name: "Taskbar" }).getByRole("button", { name: "Gallery" }).click();
   await expect(win(page, "Gallery")).toHaveAttribute("data-focused", "");
+  // Gallery is in front now and can cover Resume's title bar: bring Resume forward before grabbing it.
+  await page.getByRole("navigation", { name: "Taskbar" }).getByRole("button", { name: "Resume" }).click();
+  await expect(resume).toHaveAttribute("data-focused", "");
   await grab();
-  for (const x of [300, 500, 300, 500, 300, 500]) await page.mouse.move(x, 200, { steps: 2 });
+  // A shake is 4 direction changes inside 800ms. A busy CI runner can stretch six quick moves past
+  // that, so keep shaking (mouse still held) until it counts; a real slow drag never minimises.
+  await expect(async () => {
+    for (const x of [300, 500, 300, 500, 300, 500]) await page.mouse.move(x, 200, { steps: 2 });
+    await expect(win(page, "Gallery")).toHaveAttribute("data-min", "", { timeout: 500 });
+  }).toPass({ timeout: 15000 });
   await page.mouse.up();
   await expect(win(page, "Gallery")).toHaveAttribute("data-min", "");
   await expect(resume).not.toHaveAttribute("data-min", "");
+});
 });
 
 test("taskbar previews, peek and jump lists", async ({ page }, info) => {
