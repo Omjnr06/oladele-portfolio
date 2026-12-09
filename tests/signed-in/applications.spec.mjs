@@ -89,7 +89,8 @@ test("delete my account: typed confirmation, then everything is gone and you're 
   await db().query(`insert into applications (user_id, company, status) values ($1, 'Acme', 'Applied'), ($1, 'Globex', 'Offer')`, [me.id]);
   await page.goto("/grind/applications?theme=modern-cyan");
   await page.getByRole("button", { name: "Account: Ada" }).click();
-  await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/grind/privacy");
+  // The account menu's link (the footer has one too).
+  await expect(page.getByRole("link", { name: "Privacy" }).first()).toHaveAttribute("href", "/grind/privacy");
   await page.getByRole("button", { name: "Delete my account…" }).click();
 
   const dlg = page.getByRole("dialog", { name: "Delete your Grind account?" });

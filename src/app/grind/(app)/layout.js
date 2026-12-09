@@ -3,6 +3,7 @@ import { accountsOn } from "@/lib/grind/access";
 import SiteNav from "../../components/SiteNav";
 import { GrindHeader } from "../components/GrindHeader";
 import { GrindFrame } from "../components/GrindFrame";
+import { GrindFooter } from "../components/GrindFooter";
 
 // Board and Applications share this frame, so the header (and its tab indicator) stays put while
 // the page under it changes.
@@ -16,6 +17,7 @@ export default async function GrindLayout({ children }) {
         <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-12 md:px-8 md:pt-16">
           <GrindHeader account={account} canSignIn={accountsOn()} />
           <GrindFrame>{children}</GrindFrame>
+          <GrindFooter />
         </div>
       </div>
     </main>
