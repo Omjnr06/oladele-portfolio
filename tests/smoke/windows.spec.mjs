@@ -37,7 +37,7 @@ test("opening, back and forward move between windows with no server requests", a
   await page.waitForLoadState("networkidle");
   const rsc = rscCounter(page);
   await page.locator(".win-icon", { hasText: "Grind" }).dblclick();
-  await expect(page).toHaveURL(/\/grind$/);
+  await expect(page).toHaveURL(/\/grind\/board$/);
   await expect(win(page, "Grind")).toHaveAttribute("data-focused", "");
   await page.goBack();
   await expect(page).toHaveURL(/\/\?preview=windows|\/$/);
@@ -60,7 +60,7 @@ test("shut down hands back the paper page for the current address", async ({ pag
   await page.goto("/?preview=windows&theme=windows-aero");
   await expect(page.locator("html")).toHaveAttribute("data-win-ready", "");
   await page.locator(".win-icon", { hasText: "Grind" }).dblclick();
-  await expect(page).toHaveURL(/\/grind$/);
+  await expect(page).toHaveURL(/\/grind\/board$/);
   await page.getByRole("button", { name: "Start" }).click();
   await page.getByRole("dialog", { name: "Start menu" }).getByRole("button", { name: "Shut down", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Open roles" })).toBeVisible();
@@ -624,7 +624,7 @@ test("grind in windows: public view hides top companies, sign-in goes to Grind, 
   const dlg = g.getByRole("dialog");
   await expect(dlg.getByPlaceholder("Owner key")).toHaveCount(0);
   await dlg.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/grind\/login\?next=%2Fgrind$/);
+  await expect(page).toHaveURL(/\/grind\/login\?next=%2Fgrind%2Fboard$/);
 
   owner = true;
   await ready(page, "/grind");

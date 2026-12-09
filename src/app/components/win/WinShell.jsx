@@ -571,7 +571,7 @@ function tasksFor(id, open) {
       { label: "Run recruiter.exe", onSelect: go(APPS.recruiter.path) },
     ],
     projects: [{ label: "Case studies", onSelect: go("/?app=projects") }],
-    grind: [{ label: "Open full board", onSelect: () => location.assign("/grind?theme=modern") }],
+    grind: [{ label: "Open full board", onSelect: () => location.assign("/grind/board?theme=modern") }],
     music: [{ label: "Open VLC media player", onSelect: go(APPS.player.path) }],
     player: [
       { label: "Play / Pause", onSelect: () => window.dispatchEvent(new CustomEvent("omj-player", { detail: "toggle" })) },

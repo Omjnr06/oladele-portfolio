@@ -4,9 +4,10 @@ import { accountsOn } from "@/lib/grind/access";
 import { getUser } from "@/lib/grind/session";
 import { getFeed } from "../../lib/feed";
 import ApplicationsView from "../../components/ApplicationsView";
+import { NAME } from "@/lib/grind/brand";
 
 export const metadata = {
-  title: "Your applications | Grind",
+  title: `Your applications | ${NAME}`,
   robots: { index: false, follow: false },
 };
 

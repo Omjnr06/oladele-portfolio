@@ -18,6 +18,6 @@ export function mayCreateAccount(email) {
 }
 
 export function safeNext(next) {
-  if (typeof next !== "string" || !next.startsWith("/grind") || next.startsWith("//") || /[\\\s]/.test(next)) return "/grind";
+  if (typeof next !== "string" || !next.startsWith("/grind") || next.startsWith("//") || /[\\\s]/.test(next)) return "/grind/board";
   return next;
 }

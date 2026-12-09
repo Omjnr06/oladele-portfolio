@@ -23,7 +23,7 @@ function waitForPage(path) {
   });
 }
 
-const ORDER = ["/", "/projects", "/resume", "/music", "/grind", "/stats", "/lab"];
+const ORDER = ["/", "/projects", "/resume", "/music", "/grind", "/grind/board", "/stats", "/lab"];
 const rank = (path) => {
   const i = ORDER.indexOf(path);
   if (i >= 0) return i;

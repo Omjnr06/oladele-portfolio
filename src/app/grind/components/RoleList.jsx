@@ -2,6 +2,9 @@
 import { memo, useState } from "react";
 import Link from "next/link";
 import { Kbd } from "./Kbd";
+import { track } from "@/lib/track";
+
+const opened = () => track("grind_click", "apply_opened");
 import { DAY, ago } from "../lib/filters";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
@@ -63,7 +66,7 @@ export const RoleRow = memo(function RoleRow({ role: r, now, since, open, onTogg
           <span className={`w-12 shrink-0 text-right font-mono text-xs tabular-nums ${ageTone(r.seen, now)}`} title={new Date(r.seen).toLocaleString()} suppressHydrationWarning>{ago(r.seen, now)}</span>
           <Chevron open={open} />
         </button>
-        <a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${r.company} posting in a new tab`}
+        <a href={r.url} target="_blank" rel="noopener noreferrer" onClick={opened} aria-label={`Open ${r.company} posting in a new tab`}
           className={`flex w-12 shrink-0 items-center justify-center text-muted transition-[color,background-color] duration-150 hover:bg-bright/[0.025] hover:text-accent ${focusRing}`}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 17 17 7M8 7h9v9" /></svg>
         </a>
@@ -102,7 +105,7 @@ export const RoleRow = memo(function RoleRow({ role: r, now, since, open, onTogg
                 Copy link<span aria-hidden className="ml-1 hidden md:inline-flex"><Kbd>c</Kbd></span>
               </button>
             )}
-            <a href={r.url} target="_blank" rel="noopener noreferrer" className={`flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-ink transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.97] ${focusRing}`}>
+            <a href={r.url} target="_blank" rel="noopener noreferrer" onClick={opened} className={`flex h-10 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-ink transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.97] ${focusRing}`}>
               Open posting
               <span aria-hidden className="hidden md:inline-flex"><kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-ink/30 px-1 font-mono text-[11px] leading-none text-ink/80">o</kbd></span>
               <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M7 17 17 7M8 7h9v9" /></svg>

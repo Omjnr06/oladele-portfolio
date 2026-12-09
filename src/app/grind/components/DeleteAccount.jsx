@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { deleteAccount, listApplications } from "../lib/applications";
+import { NAME } from "@/lib/grind/brand";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
@@ -49,7 +50,7 @@ export function DeleteAccount({ onClose }) {
       onClick={(e) => e.target === ref.current && !busy && ref.current.close()}
       className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-[10px] border border-line-strong bg-panel-2 p-0 text-fg shadow-[0_1px_2px_rgb(0_0_0/.3),0_16px_48px_-8px_rgb(0_0_0/.6)] backdrop:bg-black/60 paper:rounded-[4px] paper:backdrop:bg-black/30">
       <form onSubmit={confirm} className="grid gap-4 p-6">
-        <h2 id={`${uid}-h`} className="text-xl font-semibold tracking-[-0.02em]">Delete your Grind account?</h2>
+        <h2 id={`${uid}-h`} className="text-xl font-semibold tracking-[-0.02em]">Delete your {NAME} account?</h2>
         <div id={`${uid}-d`} className="grid gap-2 text-sm leading-relaxed text-fg/80">
           <p>This permanently deletes your account, {what}, their history and your settings. It can&apos;t be undone.</p>
           {count > 0 && (

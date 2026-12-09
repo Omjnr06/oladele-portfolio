@@ -154,7 +154,7 @@ test("paper first visit opens the notebook cover, then hands back the page", asy
 });
 
 test("grind gets the written name in paper", async ({ page }) => {
-  await page.goto("/grind?theme=paper-cream");
+  await page.goto("/grind/board?theme=paper-cream");
   await expect(page.locator(".written-name")).toBeVisible();
 });
 

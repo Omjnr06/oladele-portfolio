@@ -4,9 +4,10 @@ import { accountsMode, safeNext } from "@/lib/grind/access";
 import { getUser } from "@/lib/grind/session";
 import SiteNav from "../../components/SiteNav";
 import LoginPanel from "./LoginPanel";
+import { NAME } from "@/lib/grind/brand";
 
 export const metadata = {
-  title: "Sign in | Grind",
+  title: `Sign in | ${NAME}`,
   robots: { index: false, follow: false },
 };
 

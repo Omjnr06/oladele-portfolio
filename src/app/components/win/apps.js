@@ -1,5 +1,6 @@
 import { caseStudies } from "@/content/caseStudies";
 import { show } from "@/content/grandTheatre/show.js";
+import { NAME } from "@/lib/grind/brand";
 
 export const APPS = {
   resume: { title: "Resume", icon: "doc", path: "/resume", size: [940, 760] },
@@ -7,7 +8,7 @@ export const APPS = {
   music: { title: "Music", icon: "music", path: "/music", size: [1000, 660] },
   gallery: { title: "Gallery", icon: "photo", path: "/?app=gallery", size: [980, 700] },
   contact: { title: "Contact", icon: "mail", path: "/?app=contact", size: [880, 580] },
-  grind: { title: "Grind", icon: "chart", path: "/grind", size: [1100, 700] },
+  grind: { title: NAME, icon: "chart", path: "/grind/board", size: [1100, 700] },
   home: { title: "About Oladele", icon: "user", path: "/", size: [820, 620] },
   personalize: { title: "Personalize", icon: "brush", path: "/?app=personalize", size: [820, 640] },
   recruiter: { title: "recruiter.exe", icon: "exe", path: "/?app=recruiter", size: [900, 700] },
@@ -67,6 +68,8 @@ export function appFor(href) {
   const q = url.searchParams.get("app");
   if (path === "/" && q && APPS[q]) return { id: q, ...APPS[q], url: APPS[q].path };
   if (path === "/projects") return { id: "projects", ...APPS.projects, url: APPS.projects.path };
+  // The Grind window is the board; /grind (the home page on the plain site) opens it too.
+  if (path === "/grind") return { id: "grind", ...APPS.grind, url: APPS.grind.path };
   const study = STUDIES.find((s) => s.path === path || (s.theatre && `${s.path}/case-study` === path));
   if (study) return { ...study, url: path };
   const hit = Object.entries(APPS).find(([, a]) => a.path === path);

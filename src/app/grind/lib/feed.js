@@ -10,20 +10,26 @@ const RAW_URL = "https://raw.githubusercontent.com/Omjnr06/Grind/bot-state/open_
 // Backstop only: the bot calls /api/grind/revalidate after every run, which expires this immediately.
 const CACHE = { next: { revalidate: 900, tags: [FEED_TAG] } };
 
+// A posting's text can carry a raw control character (copied from a job site), which JSON forbids
+// inside strings, so one bad title would fail the whole parse. JSON never needs them outside strings
+// either (spaces do the same job), so swap every one for a space before parsing.
+const CONTROL = /[\u0000-\u001f]/g;
+const parseFeed = (text) => JSON.parse(text.replace(CONTROL, " "));
+
 async function fetchFeedJson() {
   const headers = { Accept: "application/vnd.github.raw+json", "X-GitHub-Api-Version": "2022-11-28" };
   const token = process.env.GITHUB_FEED_TOKEN;
   if (token) headers.Authorization = `Bearer ${token}`;
   try {
     const res = await fetch(API_URL, { ...CACHE, headers });
-    if (res.ok) return await res.json();
+    if (res.ok) return parseFeed(await res.text());
     console.warn(`[grind feed] GitHub API returned HTTP ${res.status}; falling back to raw`);
   } catch (e) {
     console.warn(`[grind feed] GitHub API failed (${e.message}); falling back to raw`);
   }
   const res = await fetch(RAW_URL, CACHE);
   if (!res.ok) throw new Error(`The pipeline feed returned HTTP ${res.status}`);
-  return res.json();
+  return parseFeed(await res.text());
 }
 
 export async function getFeed() {

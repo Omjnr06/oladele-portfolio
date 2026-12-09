@@ -5,6 +5,7 @@ import { magicLink } from "better-auth/plugins";
 import { isOwnerEmail, mayCreateAccount } from "./access";
 import { pool } from "./db";
 import { emailAllowance, sendSignInEmail } from "./email";
+import { NAME } from "@/lib/grind/brand";
 
 const DAY = 60 * 60 * 24;
 
@@ -14,7 +15,7 @@ async function userExists(email) {
 }
 
 const build = () => betterAuth({
-  appName: "Grind",
+  appName: NAME,
   baseURL: process.env.BETTER_AUTH_URL,
   database: pool,
   trustedOrigins: [process.env.BETTER_AUTH_URL].filter(Boolean),
@@ -59,7 +60,7 @@ const build = () => betterAuth({
       create: {
         before: async (user) => {
           if (!mayCreateAccount(user.email)) {
-            throw new APIError("FORBIDDEN", { code: "INVITE_ONLY", message: "Grind is invite-only during the beta." });
+            throw new APIError("FORBIDDEN", { code: "INVITE_ONLY", message: `${NAME} is invite-only during the beta.` });
           }
           return { data: { ...user, image: null, role: isOwnerEmail(user.email) ? "owner" : "user" } };
         },
