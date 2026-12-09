@@ -6,12 +6,13 @@ import { skills, experience, resumeProjects, education } from "@/content/resume"
 import { caseStudies } from "@/content/caseStudies";
 import { searchAliases } from "@/content/searchAliases";
 import { musicLibrary } from "@/app/music/data/musicLibrary";
+import { NAME } from "@/lib/grind/brand";
 
 const PAGES = [
   { id: "page-home", type: "page", title: "Home", sub: "/", href: "/", keys: ["index", "main"] },
   { id: "page-resume", type: "page", title: "Resume", sub: "/resume", href: "/resume", keys: ["cv", "experience", "education", "skills"] },
   { id: "page-music", type: "page", title: "Music Vault", sub: "/music", href: "/music", keys: ["music", "covers", "clips", "piano", "guitar", "drums", "bass"] },
-  { id: "page-grind", type: "page", title: "Grind", sub: "/grind", href: "/grind", keys: ["internships", "jobs", "applications", "roles", "new grad"] },
+  { id: "page-grind", type: "page", title: NAME, sub: "/grind", href: "/grind", keys: ["internships", "jobs", "applications", "roles", "new grad"] },
   { id: "section-gallery", type: "section", title: "Gallery", sub: "Home", href: "/#gallery", keys: ["photos", "pictures"] },
   { id: "section-spotlight", type: "section", title: "Music spotlight", sub: "Home", href: "/#spotlight", keys: ["music", "clip", "live session"] },
   { id: "section-experience", type: "section", title: "Experience", sub: "Home", href: "/#experience", keys: ["jobs", "work history", "roles"] },

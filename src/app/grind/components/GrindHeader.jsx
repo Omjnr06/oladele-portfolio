@@ -12,7 +12,7 @@ import { firstName, initials, maskEmail } from "../lib/me";
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const spring = { type: "spring", stiffness: 550, damping: 38, mass: 0.8 };
 const TABS = [
-  { id: "board", label: "Board", href: "/grind" },
+  { id: "board", label: "Board", href: "/grind/board" },
   { id: "applications", label: "Applications", href: "/grind/applications" },
 ];
 

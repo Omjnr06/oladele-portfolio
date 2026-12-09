@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isOwner } from "../grind/lib/auth";
 import { rpc, supabaseConfigured } from "@/lib/supabase";
+import { usageStats } from "@/lib/grind/data/usage";
+import { GrindUsage } from "./GrindUsage";
 
 export const metadata = {
   title: "Site stats",
@@ -14,6 +16,7 @@ const LABELS = {
   palette_used: "Palette picks (result type)",
   boot_skipped: "Boots skipped",
   window_opened: "Windows opened",
+  grind_click: "Grind clicks (landing buttons, Apply links opened)",
 };
 
 async function load() {
@@ -27,7 +30,7 @@ async function load() {
 
 export default async function StatsPage() {
   if (!(await isOwner())) notFound();
-  const { rows, error } = await load();
+  const [{ rows, error }, usage] = await Promise.all([load(), usageStats()]);
   const groups = Object.keys(LABELS)
     .map((type) => ({ type, rows: (rows ?? []).filter((r) => r.event_type === type) }))
     .filter((g) => g.rows.length);
@@ -36,11 +39,13 @@ export default async function StatsPage() {
   return (
     <main className="min-h-screen bg-ink px-6 py-16 font-sans text-fg md:px-16">
       <div className="mx-auto max-w-3xl">
-        <Link href="/grind" className="font-mono text-xs text-muted transition-colors hover:text-fg">
+        <Link href="/grind/board" className="font-mono text-xs text-muted transition-colors hover:text-fg">
           ← /grind
         </Link>
         <h1 className="mt-6 text-3xl font-bold tracking-tight">Site stats</h1>
         <p className="mt-2 text-sm text-muted">{error ?? `${total.toLocaleString()} events all time. Only you can see this page.`}</p>
+
+        <GrindUsage usage={usage} />
 
         {!error && !groups.length && <p className="mt-12 text-sm text-muted">No events yet. They show up here as people pick themes and use search.</p>}
 

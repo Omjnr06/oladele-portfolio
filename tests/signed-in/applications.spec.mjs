@@ -15,7 +15,7 @@ test.afterEach(async () => {
 test.afterAll(closeDb);
 
 test("header: greeting, account menu with a masked email, tabs; no owner-only extras", async ({ page }) => {
-  await page.goto("/grind?theme=modern-cyan");
+  await page.goto("/grind/board?theme=modern-cyan");
   await expect(page.getByText("hi, ada")).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Grind" });
   await expect(tabs.getByRole("link", { name: "Board" })).toHaveAttribute("aria-current", "page");
@@ -29,7 +29,7 @@ test("header: greeting, account menu with a masked email, tabs; no owner-only ex
 });
 
 test("log an application, change its status, see it in the charts and the history", async ({ page }) => {
-  await page.goto("/grind?theme=modern-cyan");
+  await page.goto("/grind/board?theme=modern-cyan");
   await page.getByRole("heading", { name: "Open roles" }).waitFor();
   // On a slow runner the first keypress can land before the board's shortcuts are wired up,
   // so keep pressing until it navigates. (Production writes "?log=", dev "?log": both open the form.)
@@ -75,7 +75,14 @@ test("someone else's applications never show up", async ({ page, browser }) => {
   }
 });
 
-test("signing out returns to the public board", async ({ page }) => {
+test("signed in, /grind skips the home page and opens the board (filters kept)", async ({ page }) => {
+  await page.goto("/grind?theme=modern-cyan");
+  await expect(page).toHaveURL(/\/grind\/board\?theme=modern-cyan$/);
+  await page.goto("/grind?track=pm");
+  await expect(page).toHaveURL(/\/grind\/board\?track=pm$/);
+});
+
+test("signing out returns to the Grind home page", async ({ page }) => {
   await page.goto("/grind/applications?theme=modern-cyan");
   await page.getByRole("button", { name: "Account: Ada" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();

@@ -237,6 +237,45 @@ html[data-theme-switching]::view-transition-new(root) {
   animation-delay: 0.2s;
 }
 
+/* Grind landing: the board reel. A doubled list scrolled by exactly half its height loops seamlessly;
+   the window fades at both ends so rows drift in and out rather than being cut off. */
+@keyframes board-reel {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+.board-reel-track {
+  animation: board-reel 80s linear infinite;
+}
+
+.board-reel:hover .board-reel-track {
+  animation-play-state: paused;
+}
+
+.board-reel-window {
+  mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent);
+}
+
+@media (min-width: 1024px) {
+  .board-reel {
+    perspective: 1600px;
+  }
+  .board-reel-frame {
+    transform: rotateY(-8deg) rotateX(2deg);
+    transform-origin: left center;
+  }
+  [data-pack="paper"] .board-reel-frame {
+    transform: rotate(-1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board-reel-track {
+    animation: none;
+  }
+}
+
 @keyframes palette-in {
   from {
     opacity: 0;

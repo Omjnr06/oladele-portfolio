@@ -5,6 +5,7 @@ import { AnimatePresence, MotionConfig, m as motion, useReducedMotion } from "fr
 import { authClient } from "@/lib/grind/auth-client";
 import { Kbd } from "../components/Kbd";
 import { GoogleMark, MailMark } from "./icons";
+import { NAME } from "@/lib/grind/brand";
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const easeOut = [0.22, 1, 0.36, 1];
@@ -14,7 +15,7 @@ const COMMAND = "grind login";
 const RESEND_AFTER = 30;
 
 const MESSAGES = {
-  INVITE_ONLY: "Grind is invite-only during the beta, and that email isn't on the list yet.",
+  INVITE_ONLY: `${NAME} is invite-only during the beta, and that email isn't on the list yet.`,
   INVALID_TOKEN: "That link expired or was already used. Links work once, for 5 minutes. Send a new one.",
   EXPIRED_TOKEN: "That link expired. Links work once, for 5 minutes. Send a new one.",
   access_denied: "Google sign-in was cancelled. Try again, or use an email link.",
@@ -168,7 +169,7 @@ export default function LoginPanel({ next, error, beta }) {
 
             <div className="p-6 md:p-8">
               <p className="mb-2 hidden font-hand text-2xl leading-none text-accent-2 paper:block">so your list follows you</p>
-              <h1 id="login-title" className="text-[clamp(1.75rem,4.5vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.03em]">Sign in to Grind</h1>
+              <h1 id="login-title" className="text-[clamp(1.75rem,4.5vw,2.25rem)] font-semibold leading-[1.1] tracking-[-0.03em]">Sign in to {NAME}</h1>
               <p className="mt-3 text-sm leading-relaxed text-fg/70 md:text-base">
                 Track applications, flag your target companies, and pick up where you left off on any device.
               </p>

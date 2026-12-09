@@ -6,6 +6,8 @@ const PACK_IDS = PACKS.map((p) => p.id);
 const VARIANT_IDS = Object.values(THEMES).flatMap((t) => t.variants.map((v) => v.id));
 const PALETTE_TYPES = ["page", "section", "project", "experience", "skill", "clip", "photo", "link", "action"];
 const SLUG = /^[a-z0-9-]{1,32}$/;
+// Grind: the landing page's two buttons, and a posting's Apply link opened from the board.
+const GRIND_CLICKS = ["landing_browse", "landing_join", "apply_opened"];
 
 const NAMES = {
   pack_selected: (n) => PACK_IDS.includes(n),
@@ -13,6 +15,7 @@ const NAMES = {
   palette_used: (n) => PALETTE_TYPES.includes(n),
   boot_skipped: (n) => PACK_IDS.includes(n),
   window_opened: (n) => SLUG.test(n),
+  grind_click: (n) => GRIND_CLICKS.includes(n),
 };
 
 const done = (status = 204) => new Response(null, { status });

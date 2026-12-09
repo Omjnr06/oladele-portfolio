@@ -1,4 +1,5 @@
 import { withUser } from "./tx.js";
+import { NAME } from "../brand.js";
 
 // Shared front door for every /api/grind data route. In order:
 // accounts off -> 404; request from another site -> 403; wrong body type or too big -> 415/413;
@@ -47,7 +48,7 @@ export function makeRoute(deps, handler, { db = true } = {}) {
     if (!deps.accountsOn()) return fail(404, "NOT_FOUND", "Not found.");
     const method = req.method.toUpperCase();
     if (MUTATING.has(method) && !sameSite(req, deps.origin())) {
-      return fail(403, "FORBIDDEN", "Requests must come from Grind itself.");
+      return fail(403, "FORBIDDEN", `Requests must come from ${NAME} itself.`);
     }
     let body;
     if (BODY.has(method)) {
@@ -56,7 +57,7 @@ export function makeRoute(deps, handler, { db = true } = {}) {
       body = r.body;
     }
     const user = await deps.getUser();
-    if (!user?.id) return fail(401, "SIGNED_OUT", "Sign in to Grind first.");
+    if (!user?.id) return fail(401, "SIGNED_OUT", `Sign in to ${NAME} first.`);
     try {
       const params = (await ctx?.params) ?? {};
       const out = db

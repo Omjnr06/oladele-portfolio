@@ -7,7 +7,8 @@ const linkCls =
 /** Bottom of every board/applications page: the policies and a way to reach a person. */
 export function GrindFooter() {
   return (
-    <footer data-no-rule className="mt-16 flex flex-wrap items-center gap-x-6 border-t border-line pt-4 text-sm">
+    // Paper: the row is measured and set on a ruled line (data-rule-text), and the divider is left to the rules.
+    <footer data-rule-text className="mt-16 flex flex-wrap items-center gap-x-6 border-t border-line pt-4 text-sm paper:border-transparent">
       <Link href="/grind/privacy" className={linkCls}>Privacy</Link>
       <Link href="/grind/terms" className={linkCls}>Terms</Link>
       <a href={`mailto:${CONTACT}`} className={linkCls}>{CONTACT}</a>

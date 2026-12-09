@@ -6,6 +6,7 @@ export const ROUTES = [
   { name: "vault", path: "/projects/vault" },
   { name: "music", path: "/music" },
   { name: "grind", path: "/grind" },
+  { name: "grind-board", path: "/grind/board" },
   { name: "theatre", path: "/projects/emissions-dashboard" },
   { name: "theatre-study", path: "/projects/emissions-dashboard/case-study" },
 ];

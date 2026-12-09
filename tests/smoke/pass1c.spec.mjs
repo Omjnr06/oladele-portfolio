@@ -62,7 +62,7 @@ test("photo results jump to that photo in the gallery", async ({ page }, info) =
 
 test("Escape closes only the palette on /grind, and / still focuses grind search", async ({ page }, info) => {
   desktop(info);
-  await page.goto("/grind");
+  await page.goto("/grind/board");
   const search = page.getByPlaceholder("Company, role or city");
   await page.waitForTimeout(800);
   await page.keyboard.press("/");

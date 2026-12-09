@@ -5,7 +5,7 @@ test.beforeEach(({ page }) => asTerminal(page));
 
 const nav = (page) => page.getByRole("navigation", { name: "Site" });
 
-for (const path of ["/", "/resume", "/projects/vault", "/projects/jam", "/projects/pimplenet", "/grind"]) {
+for (const path of ["/", "/resume", "/projects/vault", "/projects/jam", "/projects/pimplenet", "/grind", "/grind/board"]) {
   test(`nav is on ${path} and links work`, async ({ page }) => {
     await page.goto(path);
     await expect(nav(page)).toBeVisible();

@@ -13,20 +13,14 @@ import { Kbd } from "./Kbd";
 import { ACTIVE } from "../lib/status";
 import { addFromRole, listApplications, removeApplication } from "../lib/applications";
 import { Toast } from "./Toast";
+import { LiveDot } from "./LiveDot";
+import { track } from "@/lib/track";
 
 const VISIT_LAST = "grind_visit_last";
 const VISIT_PREV = "grind_visit_prev";
 const SESSION_GAP = 30 * 6e4;
 
-function LiveDot({ live }) {
-  return (
-    <span className="relative flex size-2" aria-hidden>
-      {live && <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden" />}
-      <span className={`relative inline-flex size-2 rounded-full ${live ? "bg-accent" : "bg-bright/30"}`} />
-    </span>
-  );
-}
-
+const BOARD = "/grind/board";
 const FILTER_KEYS = ["track", "top", "region", "season", "age", "q", "view", "hide"];
 
 export default function GrindBoard({ feed, account, initial }) {
@@ -90,14 +84,14 @@ export default function GrindBoard({ feed, account, initial }) {
   // is kept, and nothing is written when they already match, so this never races a navigation.
   useEffect(() => {
     const t = setTimeout(() => {
-      if (window.location.pathname !== "/grind") return;
+      if (window.location.pathname !== BOARD) return;
       const want = new URLSearchParams(toQuery({ ...f, q }).slice(1));
       const next = new URLSearchParams(window.location.search);
       for (const k of FILTER_KEYS) next.delete(k);
       for (const [k, v] of want) next.set(k, v);
       const qs = next.toString().replaceAll("%2C", ",");
       if (qs === window.location.search.slice(1).replaceAll("%2C", ",")) return;
-      window.history.replaceState(null, "", `/grind${qs ? `?${qs}` : ""}`);
+      window.history.replaceState(null, "", `${BOARD}${qs ? `?${qs}` : ""}`);
     }, 0);
     return () => clearTimeout(t);
   }, [f, q]);
@@ -229,7 +223,10 @@ export default function GrindBoard({ feed, account, initial }) {
         const r = id && roleById.get(id);
         if (!r) return;
         e.preventDefault();
-        if (e.key === "o") window.open(r.url, "_blank", "noopener,noreferrer");
+        if (e.key === "o") {
+          track("grind_click", "apply_opened");
+          window.open(r.url, "_blank", "noopener,noreferrer");
+        }
         else if (e.key === "c") copyLink(r);
         else mark(r);
       }

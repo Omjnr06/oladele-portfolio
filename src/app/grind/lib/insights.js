@@ -3,6 +3,7 @@
 import { RESPONDED } from "./status.js";
 import { SOURCES } from "./logForm.js";
 import { regionsFor } from "./normalize.js";
+import { NAME } from "../../../lib/grind/brand.js";
 
 const DAY = 864e5;
 const pad = (n) => String(n).padStart(2, "0");
@@ -110,7 +111,7 @@ export function breakdown(rows, keyOf, max = 6) {
 }
 
 /** Where it came from. Rows marked from the board carry the tracker's name; those read as "Grind board". */
-export const sourceOf = (r) => (!r.source ? "Not set" : SOURCES.includes(r.source) ? r.source : "Grind board");
+export const sourceOf = (r) => (!r.source ? "Not set" : SOURCES.includes(r.source) ? r.source : `${NAME} board`);
 
 export function trackOf(r) {
   const t = (r.role || "").toLowerCase();

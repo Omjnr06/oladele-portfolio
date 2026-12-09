@@ -15,6 +15,7 @@ import DetailsList from "./DetailsList";
 import GrindApplications from "./GrindApplications";
 import GrindLogDialog from "./GrindLogDialog";
 import GrindDeleteDialog from "./GrindDeleteDialog";
+import { track } from "@/lib/track";
 import "./apps.css";
 import "./list.css";
 import "./taskmgr.css";
@@ -76,7 +77,7 @@ function SignIn({ onCancel }) {
   const router = useRouter();
   const go = (e) => {
     e.preventDefault();
-    router.push("/grind/login?next=%2Fgrind");
+    router.push("/grind/login?next=%2Fgrind%2Fboard");
   };
   return (
     <div className="gr-dlg" role="dialog" aria-modal="true" aria-labelledby="gr-dlg-h" onKeyDown={(e) => e.key === "Escape" && onCancel()}>
@@ -172,7 +173,10 @@ export default function GrindApp() {
   const shown = filtered.slice(0, limit);
   const activeApps = (apps.rows || []).filter((r) => ACTIVE.has(r.status)).length;
 
-  const openRole = (r) => window.open(r.url, "_blank", "noopener,noreferrer");
+  const openRole = (r) => {
+    track("grind_click", "apply_opened");
+    window.open(r.url, "_blank", "noopener,noreferrer");
+  };
 
   const copy = async (url, company) => {
     try {
