@@ -7,7 +7,7 @@ import { THEMES, packOpen } from "@/lib/themes";
 import { switchTheme } from "@/lib/packSwitch";
 import { setPrefs } from "@/lib/prefs";
 import { track } from "@/lib/track";
-import { CHOOSER_EVENT, CONTACT_EVENT } from "@/lib/events";
+import { CHOOSER_EVENT, requestContact } from "@/lib/events";
 
 const RECENT_KEY = "omj-palette-recent";
 const GROUPS = {
@@ -176,7 +176,7 @@ export default function Palette({ onClose, initialQuery = "" }) {
     const here = url.pathname === location.pathname;
     const photo = url.searchParams.get("photo");
     if (url.hash === "#contact" && !url.search) {
-      window.dispatchEvent(new Event(CONTACT_EVENT));
+      requestContact();
     } else if (here && photo) {
       window.dispatchEvent(new CustomEvent("omj:photo", { detail: photo }));
       scrollToId("gallery");

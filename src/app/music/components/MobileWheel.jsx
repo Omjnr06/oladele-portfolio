@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import { m as motion, AnimatePresence } from "framer-motion";
-import { CONTACT_EVENT } from "@/lib/events";
+import { requestContact } from "@/lib/events";
 import { instrumentItems, clipItemsForCategory, photoItems } from "../data/boardItems";
 import { INSTRUMENT_ICONS } from "./icons/Instruments";
 import ClipPlayer from "./ClipPlayer";
@@ -154,7 +154,7 @@ export default function MobileWheel() {
               <Link href="/projects" className="mvm-drawer-link">Projects</Link>
               <Link href="/resume" className="mvm-drawer-link">Resume</Link>
               <Link href="/music" className="mvm-drawer-link mvm-drawer-link--on">Music</Link>
-              <button type="button" onClick={() => { setDrawer(false); window.dispatchEvent(new Event(CONTACT_EVENT)); }} className="mvm-drawer-link">Contact</button>
+              <button type="button" onClick={() => { setDrawer(false); requestContact(); }} className="mvm-drawer-link">Contact</button>
             </motion.div>
           </>
         )}

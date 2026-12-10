@@ -128,3 +128,28 @@ test("delete my account: typed confirmation, then everything is gone and you're 
   expect((await page.request.get("/api/grind/applications")).status()).toBe(401);
   me = null; // already gone: nothing for afterEach to remove
 });
+
+test("the activity heatmap lives in Overview, and clicking a day lists what you applied to that day", async ({ page }) => {
+  await db().query(
+    `insert into applications (user_id, company, status, date_applied) values
+       ($1, 'Acme', 'Applied', current_date - 3), ($1, 'Globex', 'Interviewing', current_date - 3), ($1, 'Initech', 'Applied', current_date)`,
+    [me.id],
+  );
+  await page.goto("/grind/applications?theme=modern-cyan");
+  const panel = page.locator("#ins-panel");
+  await expect(page.getByRole("heading", { name: "Activity · last 12 months" })).toHaveCount(1);
+  await expect(panel.getByRole("heading", { name: "Activity · last 12 months" })).toBeVisible();
+
+  const day = panel.getByRole("button", { name: /^2 applications on / });
+  await day.click();
+  await expect(day).toHaveAttribute("aria-pressed", "true");
+  const list = panel.getByRole("heading", { name: / · 2 applied$/ });
+  await expect(list).toBeVisible();
+  await expect(panel.getByRole("button", { name: /Acme/ })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /Globex/ })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /Initech/ })).toHaveCount(0);
+
+  await page.keyboard.press("Escape");
+  await expect(list).toBeHidden();
+  await expect(day).toHaveAttribute("aria-pressed", "false");
+});

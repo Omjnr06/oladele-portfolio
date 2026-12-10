@@ -13,7 +13,9 @@ export function appliedDay(row) {
 
 const step = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4);
 
-export function Heatmap({ rows, weeks: WEEKS = 26, cell = 12, stats: showStats = true }) {
+/** onPick(day | null), picked = day key: days with applications become buttons (empty days stay
+ *  decoration, so the tab order is only days worth opening). */
+export function Heatmap({ rows, weeks: WEEKS = 26, cell = 12, stats: showStats = true, onPick, picked }) {
   const [hover, setHover] = useState(null);
   const [fit, setFit] = useState(12);
   const CELL = cell === "fit" ? fit : cell;
@@ -91,12 +93,25 @@ export function Heatmap({ rows, weeks: WEEKS = 26, cell = 12, stats: showStats =
             {["", "Mon", "", "Wed", "", "Fri", ""].map((d, i) => <span key={i}>{d}</span>)}
           </div>
           <div className="grid grid-flow-col" style={{ gridTemplateRows: `repeat(7, ${CELL}px)`, gridAutoColumns: `${CELL}px`, gap: GAP }} onPointerLeave={() => setHover(null)}>
-            {weeks.flat().map((c, i) => (
-              <span key={c.k} aria-hidden
-                onPointerEnter={() => c.n !== null && setHover({ ...c, x: Math.floor(i / 7) * (CELL + GAP), y: (i % 7) * (CELL + GAP) })}
-                className="rounded-[2px]"
-                style={{ background: c.n === null ? "transparent" : HEAT[step(c.n)], boxShadow: c.n === 0 ? "inset 0 0 0 1px color-mix(in srgb, var(--color-bright) 4%, transparent)" : undefined }} />
-            ))}
+            {weeks.flat().map((c, i) => {
+              const enter = () => c.n !== null && setHover({ ...c, x: Math.floor(i / 7) * (CELL + GAP), y: (i % 7) * (CELL + GAP) });
+              const style = {
+                background: c.n === null ? "transparent" : HEAT[step(c.n)],
+                boxShadow: c.n === 0 ? "inset 0 0 0 1px color-mix(in srgb, var(--color-bright) 4%, transparent)" : undefined,
+                outline: picked === c.k ? "2px solid var(--color-accent)" : undefined,
+                outlineOffset: picked === c.k ? 1 : undefined,
+              };
+              if (!onPick || !c.n) return <span key={c.k} aria-hidden onPointerEnter={enter} className="rounded-[2px]" style={style} />;
+              const label = c.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+              return (
+                <button key={c.k} type="button" data-day={c.k} aria-pressed={picked === c.k}
+                  aria-label={`${c.n} ${c.n === 1 ? "application" : "applications"} on ${label}`}
+                  onPointerEnter={enter} onFocus={enter} onBlur={() => setHover(null)}
+                  onClick={() => onPick(picked === c.k ? null : { k: c.k, label })}
+                  className="cursor-pointer rounded-[2px] transition-transform duration-100 hover:scale-125 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent motion-reduce:transition-none"
+                  style={style} />
+              );
+            })}
           </div>
           {hover && (
             <div role="tooltip" className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-line-strong bg-panel-2 px-2 py-1 text-xs text-fg shadow-[0_8px_24px_-4px_rgb(0_0_0/.5)]"
