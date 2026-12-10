@@ -1,8 +1,9 @@
 import Rich from "../Rich";
 import VideoBlock from "./VideoBlock";
 import ThemeDemo from "./ThemeDemo";
+import GitLog from "./GitLog";
 
-export const BLOCK_TYPES = ["heading", "text", "tags", "points", "schema", "video", "screens", "compare", "image", "figure", "flow", "note", "link", "resources", "themeDemo"];
+export const BLOCK_TYPES = ["heading", "text", "tags", "points", "schema", "video", "screens", "compare", "image", "figure", "flow", "note", "link", "resources", "themeDemo", "log"];
 
 const TOKEN_COLORS = ["accent", "accent-2", "ok", "warn", "err", "muted", "fg"];
 export const colorValue = (c) => (TOKEN_COLORS.includes(c) ? `var(--color-${c})` : c);
@@ -289,6 +290,8 @@ export function Block({ block, prev, next, single, n }) {
       );
     case "resources":
       return <Resources block={block} />;
+    case "log":
+      return <GitLog entries={block.entries} />;
     case "themeDemo":
       return <ThemeDemo themes={block.themes} initial={block.initial} />;
     default:

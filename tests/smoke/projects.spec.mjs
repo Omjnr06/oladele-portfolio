@@ -60,5 +60,5 @@ test("projects are filed into case studies, side projects and hackathons", async
   await expect(tree).toContainText("side-projects/");
   await expect(tree).toContainText("hackathons/");
   for (const p of projects) await expect(page.locator(`[data-leaf="${p.id}"]`)).toHaveCount(1);
-  await expect(page.locator('[data-leaf="internship-alert-pipeline"]')).toContainText("live users");
+  await expect(page.locator('[data-leaf="grind"]')).toContainText("live users");
 });

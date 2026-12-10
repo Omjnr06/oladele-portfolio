@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Blocks, { colorValue, figureStarts, SheetHead } from "./Blocks";
 import CaseStudyTabs from "./CaseStudyTabs";
-import Showcase from "./Showcase";
+import Showcase, { ASIDE_SHOWCASES } from "./Showcase";
 import SiteNav from "../SiteNav";
 import WrittenName from "../paper/WrittenName";
 import MarginNote from "../paper/MarginNote";
@@ -48,6 +48,8 @@ function Prompt({ text, className }) {
 export default function CaseStudy({ study }) {
   const { modern } = study;
   const single = modern.layout === "single";
+  // aside: a live showcase (Grind's board) sits beside the title and summary instead of under them
+  const aside = ASIDE_SHOWCASES.has(study.showcase);
 
   return (
     <main className="min-h-screen w-full flex flex-row bg-ink text-bright font-sans selection:bg-accent selection:text-on-accent relative">
@@ -64,10 +66,14 @@ export default function CaseStudy({ study }) {
 
         <WrittenName className="mb-10" />
 
-        <div className={`rise-in relative ${single ? "mb-12" : "mb-10"}`}>
-          <div className="absolute right-0 top-0 hidden lg:block">
-            <MarginNote note={study.marginNote} className="max-w-56 rotate-[4deg] text-right" />
-          </div>
+        <div className={aside ? "mb-16 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start lg:gap-12" : ""}>
+        <div>
+        <div className={`rise-in relative ${aside ? "mb-8" : single ? "mb-12" : "mb-10"}`}>
+          {!aside && (
+            <div className="absolute right-0 top-0 hidden lg:block">
+              <MarginNote note={study.marginNote} className="max-w-56 rotate-[4deg] text-right" />
+            </div>
+          )}
           <div className={`flex items-center gap-3 mb-4 paper:items-start max-sm:paper:flex-col max-sm:paper:gap-0 ${single ? "" : " flex-wrap"}`}>
             <Badge badge={study.badge} />
             <span data-rule-text className="font-mono text-[11px] text-accent tracking-[0.3em] uppercase">{`// ${study.kicker}`}</span>
@@ -82,7 +88,7 @@ export default function CaseStudy({ study }) {
             </div>
           )}
 
-          {study.showcase && (
+          {study.showcase && !aside && (
             <div className="mt-8 paper:w-fit paper-taped paper-tilt-l">
               <Showcase id={study.showcase} />
             </div>
@@ -90,7 +96,7 @@ export default function CaseStudy({ study }) {
         </div>
 
         {study.actions?.length > 0 && (
-          <div data-rule-box className="rise-in rise-in-1 mb-16 flex flex-col sm:flex-row gap-4">
+          <div data-rule-box className={`rise-in rise-in-1 ${aside ? "" : "mb-16"} flex flex-col sm:flex-row gap-4`}>
             {study.actions.map((a) => {
               const s = ACTION_STYLE[a.color] ?? ACTION_STYLE.accent;
               const inner = (
@@ -109,6 +115,15 @@ export default function CaseStudy({ study }) {
             })}
           </div>
         )}
+
+        </div>
+        {aside && (
+          <div className="rise-in rise-in-2 min-w-0">
+            <Showcase id={study.showcase} />
+            <MarginNote note={study.marginNote} className="mt-6 max-w-56 rotate-[3deg]" />
+          </div>
+        )}
+        </div>
 
         {single ? (
           <div className="rise-in rise-in-2 w-full bg-panel border border-bright/10 rounded-xl shadow-2xl overflow-hidden paper-sheet">

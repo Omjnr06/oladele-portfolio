@@ -4,6 +4,7 @@ export const ROUTES = [
   { name: "jam", path: "/projects/jam" },
   { name: "pimplenet", path: "/projects/pimplenet" },
   { name: "vault", path: "/projects/vault" },
+  { name: "grind-study", path: "/projects/grind" },
   { name: "music", path: "/music" },
   { name: "grind", path: "/grind" },
   { name: "grind-board", path: "/grind/board" },

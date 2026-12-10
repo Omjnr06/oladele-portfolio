@@ -10,9 +10,9 @@ import { searchAliases } from "../src/content/searchAliases.js";
 import { show, acts, scenes, cues, booth, cast, greenRoom, SCENE_TYPES } from "../src/content/grandTheatre/index.js";
 import { emissionsCaseStudy } from "../src/content/grandTheatre/caseStudy.js";
 
-const BLOCK_TYPES = ["heading", "text", "tags", "points", "schema", "video", "screens", "compare", "image", "figure", "flow", "note", "link", "resources", "themeDemo"];
+const BLOCK_TYPES = ["heading", "text", "tags", "points", "schema", "video", "screens", "compare", "image", "figure", "flow", "note", "link", "resources", "themeDemo", "log"];
 const ICONS = ["email", "linkedin", "github", "devpost", "instagram", "x"];
-const SHOWCASES = ["vault-safe-to-spend"];
+const SHOWCASES = ["vault-safe-to-spend", "grind-live"];
 const COLOR = /^(accent|accent-2|ok|warn|err|muted|fg|#[0-9a-fA-F]{6})$/;
 const ID = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -101,6 +101,7 @@ projects.forEach((p, i) => {
     }
     if (p.media.fit && !["cover", "contain"].includes(p.media.fit)) fail(`${at}.media.fit`, 'must be "cover" or "contain"');
     if (p.media.orientation && p.media.orientation !== "portrait") fail(`${at}.media.orientation`, 'can only be "portrait" (leave it out for landscape)');
+    if (p.media.reel !== undefined && (p.media.reel !== true || !p.media.image)) fail(`${at}.media.reel`, "must be true, with an image as the still");
   }
   if (p.featured !== undefined && !(Number.isInteger(p.featured) && p.featured > 0)) fail(`${at}.featured`, "must be a positive whole number (1 shows first)");
 });
@@ -200,6 +201,13 @@ function block(b, at) {
         if (it.href) href(it.href, `${at}.items[${j}].href`);
         else str(it.value, `${at}.items[${j}].value`);
       });
+      break;
+    case "log":
+      list(b.entries, `${at}.entries`) &&
+        b.entries.forEach((e, j) => {
+          for (const k of ["hash", "repo", "date", "title", "body"]) str(e[k], `${at}.entries[${j}].${k}`);
+          if (e.code !== undefined) str(e.code, `${at}.entries[${j}].code`);
+        });
       break;
     case "themeDemo":
       if (!b.themes || typeof b.themes !== "object" || !Object.keys(b.themes).length) fail(`${at}.themes`, "needs at least one theme");
