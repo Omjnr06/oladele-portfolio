@@ -6,7 +6,7 @@ import { AnimatePresence, m as motion } from "framer-motion";
 import { Area, AreaChart, Cell, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useReducedMotion } from "framer-motion";
 import { HIERARCHY, metaFor } from "../lib/status";
-import { appliedKey, breakdown, funnel, inWeek, lastDays, quiet, regionOf, sourceOf, streak, timing, trackOf, weekly, withStatus } from "../lib/insights";
+import { appliedKey, breakdown, funnel, inDay, inWeek, lastDays, quiet, regionOf, sourceOf, streak, timing, trackOf, weekly, withStatus } from "../lib/insights";
 import { Segmented } from "./Controls";
 import { Heatmap } from "./Heatmap";
 import { Ticker } from "./Ticker";
@@ -176,12 +176,14 @@ const fade = {
   exit: { opacity: 0, transition: { duration: 0.14, ease: "easeIn" } },
 };
 
-/** Donut and pace side by side. Picking a status swaps the pace chart for those applications;
- *  picking a week swaps the donut for that week's. ✕, Escape, or picking it again goes back. */
-function Overview({ rows, now, counts, total, onReveal }) {
-  const [drill, setDrill] = useState(null); // { kind: "status", status } | { kind: "week", start, label }
+/** Donut and pace side by side, the year's activity under them. Picking a status swaps the pace chart
+ *  for those applications; picking a week or a day swaps the donut for that week's or day's.
+ *  ✕, Escape, or picking it again goes back. */
+function Overview({ rows, now, counts, total, act, onReveal }) {
+  const [drill, setDrill] = useState(null); // { kind: "status", status } | { kind: "week", start, label } | { kind: "day", k, label }
   const status = drill?.kind === "status" ? drill.status : null;
   const week = drill?.kind === "week" ? drill : null;
+  const day = drill?.kind === "day" ? drill : null;
   const back = () => setDrill(null);
 
   useEffect(() => {
@@ -197,14 +199,20 @@ function Overview({ rows, now, counts, total, onReveal }) {
 
   const weekItems = useMemo(() => (week ? inWeek(rows, week.start) : []), [rows, week]);
   const statusItems = useMemo(() => (status ? withStatus(rows, status) : []), [rows, status]);
+  const dayItems = useMemo(() => (day ? inDay(rows, day.k) : []), [rows, day]);
 
   return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10">
     <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div className="min-h-64">
         <AnimatePresence mode="wait" initial={false}>
           {week ? (
             <motion.div key={`week-${week.start}`} {...fade} className="h-full">
               <DrillList title={`Week of ${week.label} · ${weekItems.length} applied`} items={weekItems} onClose={back} onReveal={onReveal} />
+            </motion.div>
+          ) : day ? (
+            <motion.div key={`day-${day.k}`} {...fade} className="h-full">
+              <DrillList title={`${day.label} · ${dayItems.length} applied`} items={dayItems} onClose={back} onReveal={onReveal} />
             </motion.div>
           ) : (
             <motion.div key="donut" {...fade}>
@@ -228,6 +236,19 @@ function Overview({ rows, now, counts, total, onReveal }) {
           )}
         </AnimatePresence>
       </div>
+    </div>
+      <section aria-labelledby="ins-activity" className="border-t border-line pt-6">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h3 id="ins-activity" className="text-sm font-semibold text-fg">Activity · last 12 months</h3>
+          <p className="flex flex-wrap gap-x-4 font-mono text-xs text-muted">
+            <span><span className="text-fg tabular-nums">{act.week}</span> this week</span>
+            <span><span className="text-fg tabular-nums">{act.thirty}</span> in 30 days</span>
+            <span><span className="text-fg tabular-nums">{act.streak}</span>-day streak</span>
+          </p>
+        </div>
+        <Heatmap rows={rows} weeks={52} cell="fit" stats={false} picked={day?.k}
+          onPick={(d) => setDrill(d ? { kind: "day", k: d.k, label: d.label } : null)} />
+      </section>
     </div>
   );
 }
@@ -414,7 +435,7 @@ export default function Insights({ rows, events, counts, total, responded, onRev
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={view} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.18, ease: "easeOut" } }}
               exit={{ opacity: 0, transition: { duration: 0.12, ease: "easeIn" } }}>
-              {view === "overview" && <Overview rows={rows} now={now} counts={counts} total={total} onReveal={onReveal} />}
+              {view === "overview" && <Overview rows={rows} now={now} counts={counts} total={total} act={act} onReveal={onReveal} />}
               {view === "funnel" && <div className="max-w-2xl"><Funnel rows={rows} reject={t.rejectN >= 3 ? t.reject : null} /></div>}
               {view === "working" && <div className="max-w-2xl"><Working rows={rows} /></div>}
               {view === "quiet" && <Quiet rows={rows} now={now} onStatusChange={onStatusChange} />}
@@ -423,15 +444,6 @@ export default function Insights({ rows, events, counts, total, responded, onRev
         </div>
       </Card>
 
-      <Card paper="graph" title="Activity · last 12 months" aside={
-        <p className="hidden gap-4 font-mono text-xs text-muted sm:flex">
-          <span><span className="text-fg tabular-nums">{act.week}</span> this week</span>
-          <span className="hidden sm:inline"><span className="text-fg tabular-nums">{act.thirty}</span> in 30 days</span>
-          <span><span className="text-fg tabular-nums">{act.streak}</span>-day streak</span>
-        </p>
-      }>
-        <Heatmap rows={rows} weeks={52} cell="fit" stats={false} />
-      </Card>
     </div>
   );
 }

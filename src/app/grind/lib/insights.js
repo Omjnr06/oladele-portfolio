@@ -163,6 +163,10 @@ const newestFirst = (a, b) => (appliedKey(b) || "").localeCompare(appliedKey(a) 
 export const withStatus = (rows, status) => rows.filter((r) => (r.status || "No status") === status).sort(newestFirst);
 
 /** Applications in the week starting `start` (YYYY-MM-DD, a Monday), newest first. */
+export function inDay(rows, key) {
+  return rows.filter((r) => appliedKey(r) === key).sort(newestFirst);
+}
+
 export function inWeek(rows, start) {
   const end = fromKey(start);
   end.setDate(end.getDate() + 6);

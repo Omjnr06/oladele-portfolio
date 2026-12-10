@@ -9,6 +9,7 @@ export default function ContactHost() {
   useEffect(() => {
     let loading = null;
     const show = () => {
+      window.__omjContactWanted = false;
       if (document.documentElement.dataset.pack === "windows") {
         window.__omjWin?.open("/?app=contact");
         return;
@@ -19,7 +20,8 @@ export default function ContactHost() {
     const fromHash = () => {
       if (location.hash === "#contact") show();
     };
-    const first = setTimeout(fromHash, 0);
+    // Also catch a request made before this mounted.
+    const first = setTimeout(() => (window.__omjContactWanted ? show() : fromHash()), 0);
     window.addEventListener(CONTACT_EVENT, show);
     window.addEventListener("hashchange", fromHash);
     return () => {

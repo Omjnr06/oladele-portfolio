@@ -1,7 +1,7 @@
 // The Applications dashboard's numbers: funnel, pace, streak, groupings, quiet list and timing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { breakdown, funnel, inWeek, lastDays, quiet, withStatus, regionOf, sourceOf, streak, summary, timing, trackOf, weekly } from "../../src/app/grind/lib/insights.js";
+import { breakdown, funnel, inDay, inWeek, lastDays, quiet, withStatus, regionOf, sourceOf, streak, summary, timing, trackOf, weekly } from "../../src/app/grind/lib/insights.js";
 
 const NOW = new Date(2026, 11, 9, 15, 0).getTime(); // Wed Dec 9 2026, local
 const app = (dateApplied, status = "Applied", extra = {}) => ({ id: `${dateApplied}-${status}-${Math.random()}`, dateApplied, status, ...extra });
@@ -89,4 +89,10 @@ test("drill-downs: one status, or one Monday-to-Sunday week, newest first", () =
   const rows = [app("2026-12-06"), app("2026-12-07", "Interviewing"), app("2026-12-13"), app("2026-12-14"), app("2026-12-09", "Interviewing")];
   assert.deepEqual(withStatus(rows, "Interviewing").map((r) => r.dateApplied), ["2026-12-09", "2026-12-07"]);
   assert.deepEqual(inWeek(rows, "2026-12-07").map((r) => r.dateApplied), ["2026-12-13", "2026-12-09", "2026-12-07"]);
+});
+
+test("a heatmap day lists just that day's applications, newest first", () => {
+  const rows = [app("2026-12-04"), { id: "late", dateApplied: "", created: new Date(2026, 11, 4, 20).toISOString() }, app("2026-12-05"), app("2026-12-03")];
+  assert.equal(inDay(rows, "2026-12-04").length, 2);
+  assert.deepEqual(inDay(rows, "2026-12-06"), []);
 });

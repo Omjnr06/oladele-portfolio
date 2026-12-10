@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Nav from "./nav/Nav";
 import { scrollToId } from "@/lib/scroll";
-import { CONTACT_EVENT } from "@/lib/events";
+import { requestContact } from "@/lib/events";
 
 const jump = (id) => (e) => {
   e.preventDefault();
@@ -22,7 +22,7 @@ const item = (key, label, href, onClick) => ({ key, label, href, onClick });
 
 const openContact = (e) => {
   e.preventDefault();
-  window.dispatchEvent(new Event(CONTACT_EVENT));
+  requestContact();
 };
 
 const CONTACT = item("contact", "Contact", "#contact", openContact);

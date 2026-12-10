@@ -10,8 +10,8 @@ export const grind = {
   title: NAME,
   badge: { label: "Solo build", color: "accent" },
   kicker: "Next.js · Python · Postgres",
-  summary: `Every internship and new-grad role from 7 public trackers on one board, refreshed every 15 minutes, with accounts to track each application. ${NAME} started as a script that pinged my phone and is now in public beta.`,
-  marginNote: "it started as a hashmap",
+  summary: `Every internship and new-grad role from public trackers on one board, refreshed every 15 minutes, with accounts to track each application. ${NAME} started as a script that pinged my phone and is now in public beta.`,
+  marginNote: "started as a hashmap",
   stage: "Public beta · since December 2026",
   showcase: "grind-live",
   actions: [
@@ -26,10 +26,10 @@ export const grind = {
       blocks: [
         // PLACEHOLDER: Junior rewrites this section in his own words.
         { type: "heading", text: "Why I built it", color: "accent" },
-        { type: "text", variant: "lead", body: "Placeholder: rewrite this in your own words." },
-        { type: "text", body: "Last year I applied to internships the way most students do: a spreadsheet, a few GitHub lists and a lot of refreshing. I kept finding roles a week after they opened, and by then the interview slots were mostly gone." },
-        { type: "text", body: "In almost every coffee chat I had, someone told me the same thing: apply early. Recruiters read the first applications most closely, and some roles close within days. That advice is only useful if you hear about a role the day it opens, so I built something that would tell me." },
-        { type: "text", body: "Friends started asking for the list, then for a way to keep track of what they'd applied to. That's when it stopped being a script for me and became something to build properly for other students." },
+        { type: "text", body: "Last year I applied to internships rather late in the process without any direct goal, plan, or way to track where I was applying and how I was applying. In this super competitive market, finding roles a week after they opened is most likely going to lead to absolutely nothing. I was discouraged after second year, so going into thes summer I knew I had to build something to better streamline that process." },
+        { type: "text", body: "In almost every coffee chat I had with people who had successfully signed,I was told the same thing: apply as early as possibile. Recruiters read the first applications most closely, and some roles close within hours. That advice is only useful if you hear about a role as soon as it opens, so I built something that would tell me." },
+        { type: "text", body: "I started showing my friends my tool, and how it had helped me secure a way better response rate. That's when it stopped being a script for me and became something to build properly for other students." },
+        { type: "text", body: "I'm building this out with the number 1 intention of still just helping people. I think that the most important and best projects are built to help other people solve a problem, and thats what I'm attmepting to do." },
       ],
     },
     {
