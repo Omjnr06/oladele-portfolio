@@ -382,8 +382,16 @@ test("double-clicking a project without a case study opens its live site", async
   const popup = context.waitForEvent("page");
   await explorer.getByRole("option").filter({ hasText: "Distributed URL Shortener" }).dblclick();
   expect((await popup).url()).toContain("mlh-meta-production-engineering-hack");
-  await explorer.getByRole("option").filter({ hasText: "Internship Alert Pipeline" }).dblclick();
-  await expect(page.locator(".win[data-focused]")).toHaveAttribute("aria-label", "Grind");
+});
+
+test("double-clicking Grind opens its case study", async ({ page }, info) => {
+  desktopOnly(info);
+  await ready(page, "/?app=projects");
+  const explorer = win(page, "Projects");
+  await explorer.getByRole("option").filter({ hasText: "Grind: Internship Board and Tracker" }).dblclick();
+  const study = page.locator(".win[data-focused]");
+  await expect(study).toHaveAttribute("aria-label", "Grind");
+  await expect(study.getByRole("heading", { name: "Grind", level: 1 })).toBeVisible();
 });
 
 test("readme opens in notepad and its link runs recruiter.exe", async ({ page }, info) => {

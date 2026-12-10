@@ -152,7 +152,7 @@ export const resumeProjects = [
   },
   {
     id: "resume-internship-pipeline",
-    project: "internship-alert-pipeline",
+    project: "grind",
     title: "Internship Alert Pipeline",
     stack: "Python, GitHub Actions, REST APIs",
     date: "Jul. 2026",

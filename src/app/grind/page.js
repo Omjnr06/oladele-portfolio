@@ -5,7 +5,7 @@ import { NAME, PITCH } from "@/lib/grind/brand";
 import { getUser } from "@/lib/grind/session";
 import SiteNav from "../components/SiteNav";
 import { getFeed } from "./lib/feed";
-import { hydrateRows } from "./lib/rows";
+import { reelRows } from "./lib/reel";
 import { ago } from "./lib/filters";
 import { Landing } from "./components/Landing";
 
@@ -15,25 +15,10 @@ export const metadata = {
 };
 
 const BOARD = "/grind/board";
-const REEL_ROWS = 24;
 
 // Params that only style the page (?theme=...) stay here; anything else is a board link from before
 // the board moved to /grind/board (alert emails, shared filters), so it goes straight there.
 const STYLE_PARAMS = new Set(["theme"]);
-
-/** The newest software roles, one per company so a single company's flood doesn't fill the reel. */
-function reelRows(rows, now) {
-  const seen = new Set();
-  const out = [];
-  for (const r of hydrateRows(rows).filter((x) => x.track === "swe").sort((a, b) => b.seen - a.seen)) {
-    if (seen.has(r.ck)) continue;
-    seen.add(r.ck);
-    const named = r.regions.filter((g) => g !== "Elsewhere");
-    out.push({ id: r.id, company: r.company, title: r.title, where: named.slice(0, 2).join(" · ") || r.location || "", age: r.seen ? ago(r.seen, now) : "" });
-    if (out.length === REEL_ROWS) break;
-  }
-  return out;
-}
 
 /** What the landing page shows about the feed, as of this request. */
 function summarise(feed) {

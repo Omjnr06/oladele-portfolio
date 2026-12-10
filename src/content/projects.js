@@ -1,3 +1,5 @@
+import { NAME } from "../lib/grind/brand.js";
+
 export const projects = [
   {
     id: "mustang-wrapped",
@@ -70,17 +72,18 @@ export const projects = [
     media: { video: "/assets/jam-frontend-video.mp4", image: "/assets/images/jam/jam-homepage.png", fit: "contain", orientation: "portrait" },
   },
   {
-    id: "internship-alert-pipeline",
+    id: "grind",
     highlight: 3,
-    tagline: "Scans about 720 postings across 5 sources every 15 minutes and alerts me to new roles.",
+    tagline: "Every internship and new-grad role from 7 trackers, refreshed every 15 minutes, with accounts to track each application. In public beta.",
     code: "PROJECT 06",
-    title: "Internship Alert Pipeline",
-    categories: ["SYSTEM INFRASTRUCTURE"],
+    title: `${NAME}: Internship Board and Tracker`,
+    categories: ["FULL STACK", "SYSTEM INFRASTRUCTURE"],
     tag: "live users",
-    stack: ["Python", "GitHub Actions", "REST APIs", "ntfy", "Resend", "Notion"],
-    summary: "Automated job monitoring pipeline aggregating ~720 postings per run across 5 sources. Dedupes by URL and routes new or reopened roles through a 3-tier classifier by target company and location, delivering filtered push and email alerts on a 15 minute GitHub Actions cron. A one tap action logs applied roles to a Notion tracker, and a companion job auto enriches a LeetCode question tracker with the companies that ask each leetcode problem.",
-    links: { live: "/grind", github: "https://github.com/Omjnr06/Grind" },
-    media: { image: "/assets/images/grind-pipeline.png", fit: "cover" },
+    stack: ["Next.js", "Python", "PostgreSQL (Neon)", "Better Auth", "GitHub Actions", "Resend"],
+    summary: "A recruiting tool for students, built solo. A Python engine on a 15 minute GitHub Actions cron reads 7 public internship trackers, removes duplicates by link and by content, sorts roles by track and company tier, and saves each run to Postgres in one transaction. The Next.js board is open to everyone; accounts (Google or email link) add an application tracker protected by Postgres row-level security. It started in July 2026 as a script that pinged my phone and opened to beta users in December.",
+    caseStudy: "grind",
+    links: { live: "/grind", github: "https://github.com/Omjnr06/grind-backend" },
+    media: { image: "/assets/images/grind-reel.png", fit: "cover", reel: true },
   },
   {
     id: "the-vault",

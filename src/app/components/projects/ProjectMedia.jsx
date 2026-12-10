@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useReducedMotion } from "framer-motion";
+import LiveReelMedia from "../grind/LiveReelMedia";
 
 export default function ProjectMedia({ p, sizes, className = "", priority = false, full = false }) {
   const reduce = useReducedMotion();
@@ -19,5 +20,8 @@ export default function ProjectMedia({ p, sizes, className = "", priority = fals
     return <video key={p.id} src={media.loop} poster={media.poster} autoPlay muted loop playsInline preload="metadata" className={box} />;
   }
   if (!still) return null;
-  return <Image key={p.id} src={still} alt="" fill sizes={sizes} priority={priority} className={`${fit} ${className}`} />;
+  const image = <Image key={p.id} src={still} alt="" fill sizes={sizes} priority={priority} className={`${fit} ${className}`} />;
+  // reel: a live picture (Grind's board reel) over the still, which stays as the fallback and for reduced motion
+  if (media.reel && !reduce) return <>{image}<LiveReelMedia /></>;
+  return image;
 }

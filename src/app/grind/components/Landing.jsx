@@ -4,6 +4,9 @@ import { LiveDot } from "./LiveDot";
 import { BoardReel } from "./BoardReel";
 import { GrindFooter } from "./GrindFooter";
 import { TrackLink } from "./TrackLink";
+import { CapToss } from "./CapToss";
+import { CountUp } from "./CountUp";
+import { STEP_ART } from "./StepArt";
 
 const BOARD = "/grind/board";
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -46,9 +49,12 @@ export function Landing({ mode, total, updated, live, reel, deleted }) {
         </p>
       )}
 
-      <section className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16">
+      <section className="grid items-center gap-12 paper:items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16">
         <div>
-          <h1 className="rise-in max-w-[16ch] text-[clamp(2.5rem,6vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.04em]">{PITCH}</h1>
+          {/* aria-label: the animated word is split into letters, which some browsers read with gaps */}
+          <h1 aria-label={PITCH} className="rise-in max-w-[16ch] text-[clamp(2.5rem,6vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.04em]">
+            {PITCH.split(/\b(student)\b/).map((part, i) => (i % 2 ? <CapToss key={i}>{part}</CapToss> : part))}
+          </h1>
           <p className="rise-in rise-in-1 mt-6 max-w-[54ch] text-lg leading-relaxed text-fg/70">
             Every internship and new-grad role from 7 public trackers in one place, refreshed every 15 minutes. Mark what you
             apply to, and {NAME} keeps track of every application and where it stands.
@@ -57,7 +63,8 @@ export function Landing({ mode, total, updated, live, reel, deleted }) {
             <TrackLink event="landing_browse" href={BOARD}
               className={`flex h-12 items-center rounded-lg bg-accent px-5 text-[15px] font-medium text-ink transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.97] ${focusRing}
                 paper:rounded-none paper:border-2 paper:border-[color-mix(in_srgb,var(--color-fg)_70%,transparent)] paper:shadow-[2px_2px_0_color-mix(in_srgb,var(--color-fg)_70%,transparent)] paper:hover:-translate-y-px`}>
-              Browse {total ? total.toLocaleString() : ""} open roles
+              {/* one span: the button is flex, which would drop the spaces around the number */}
+              <span>Browse {total ? <><CountUp value={total} />{" "}</> : ""}open roles</span>
             </TrackLink>
             {signUp && (
               <TrackLink event="landing_join" href={`/grind/login?next=${encodeURIComponent(BOARD)}`}
@@ -79,15 +86,19 @@ export function Landing({ mode, total, updated, live, reel, deleted }) {
         <h2 id="how" className="mb-8 text-2xl font-semibold tracking-[-0.02em]">How it works</h2>
         {/* Paper: index cards, the red line under the title row and a plain body (no rule through the text). */}
         <ol className="grid gap-4 md:grid-cols-3 md:gap-6">
-          {STEPS.map(([title, body], i) => (
-            <li key={title} data-no-rule className="paper-card paper-index min-w-0 rounded-[16px] border border-line bg-panel paper:rounded-[4px]">
+          {STEPS.map(([title, body], i) => {
+            const Art = STEP_ART[i];
+            return (
+            <li key={title} data-no-rule className="step-card paper-card paper-index min-w-0 rounded-[16px] border border-line bg-panel paper:rounded-[4px]">
               <div className="flex h-14 items-center gap-3 border-b border-line px-6 paper:border-transparent">
                 <span className="font-mono text-xs text-accent">{String(i + 1).padStart(2, "0")}</span>
                 <h3 className="text-lg font-semibold tracking-[-0.01em]">{title}</h3>
+                <Art />
               </div>
               <p className="px-6 pb-6 pt-4 text-[15px] leading-relaxed text-fg/70">{body}</p>
             </li>
-          ))}
+            );
+          })}
         </ol>
       </section>
 

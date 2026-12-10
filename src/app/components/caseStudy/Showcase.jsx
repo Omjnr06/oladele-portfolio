@@ -1,3 +1,5 @@
+import GrindLive from "../grind/GrindLive";
+
 function VaultSafeToSpend() {
   return (
     <div data-colors="fixed" className="rounded-2xl border border-accent/20 bg-gradient-to-br from-[#0F1535] to-[#0a0e22] p-6 md:p-8 max-w-xl">
@@ -22,9 +24,12 @@ function VaultSafeToSpend() {
   );
 }
 
-const SHOWCASES = { "vault-safe-to-spend": VaultSafeToSpend };
+const SHOWCASES = { "vault-safe-to-spend": VaultSafeToSpend, "grind-live": GrindLive };
 
 export const SHOWCASE_IDS = Object.keys(SHOWCASES);
+
+// Aside showcases: placed beside the title and summary (top right) instead of taped on under them.
+export const ASIDE_SHOWCASES = new Set(["grind-live"]);
 
 export default function Showcase({ id }) {
   const C = SHOWCASES[id];
