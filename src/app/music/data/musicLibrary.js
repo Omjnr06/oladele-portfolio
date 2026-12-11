@@ -209,6 +209,15 @@ export const musicLibrary = [
         notes: "Part of the Dika and Me Jam sessions, his friend from university pulled up and he happened to know one of my favourite songs of all time. Childhood dream to jam out to this track.", 
         videoUrl: "https://cgfgtbyzpztzfuqdqnzh.supabase.co/storage/v1/object/public/portfolio-media/RappKnishSnitches-guitar.mp4",
       },
+      {
+        id: "guitar 04",
+        title: "Bohemian Rhapsody Guitar Cover",
+        orgiinalArtist: "Queen",
+        date: "2026.12.11",
+        location: "Unit 1508 Luxe London My Room",
+        notes: "Data Sci 3000A was cooking me so I finished the fingerstyle version of this song. Will polish it later",
+        videoUrl: "https://cgfgtbyzpztzfuqdqnzh.supabase.co/storage/v1/object/public/portfolio-media/Bohemian-Rhapsody-piano.mp4"
+      }
     ] 
   },
   { 
