@@ -6,6 +6,10 @@ import { track } from "@/lib/track";
 
 const opened = () => track("grind_click", "apply_opened");
 import { DAY, ago } from "../lib/filters";
+import { BOARD_TRACKS } from "@/lib/grind/fields";
+
+// Row tag per track ("swe" is the default and goes untagged).
+const TRACK_TAG = Object.fromEntries(BOARD_TRACKS.map((t) => [t.id, t.short.toLowerCase()]));
 
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent";
 
@@ -44,7 +48,7 @@ function Expand({ open, children }) {
   );
 }
 
-export const RoleRow = memo(function RoleRow({ role: r, now, since, open, onToggle, signedIn, applied, onMark, onUndo, onCopy, nested }) {
+export const RoleRow = memo(function RoleRow({ role: r, now, since, open, onToggle, signedIn, applied, onMark, onUndo, onCopy, nested, showTrack = true }) {
   const isNew = since && r.seen > since;
   return (
     <li className="border-b border-line last:border-b-0 [contain-intrinsic-size:auto_48px] [content-visibility:auto]">
@@ -56,7 +60,7 @@ export const RoleRow = memo(function RoleRow({ role: r, now, since, open, onTogg
             <span className="flex min-w-0 items-center gap-2">
               <span className={`truncate text-sm font-semibold ${applied ? "text-fg/60" : "text-fg"}`}>{r.company}</span>
               {r.tier === "A" && <span className="shrink-0 rounded border border-line-strong px-1 font-mono text-[11px] leading-4 text-muted">top</span>}
-              {r.track === "pm" && <span className="shrink-0 rounded border border-line-strong px-1 font-mono text-[11px] leading-4 text-muted">pm</span>}
+              {showTrack && r.track !== "swe" && TRACK_TAG[r.track] && <span className="shrink-0 rounded border border-line-strong px-1 font-mono text-[11px] leading-4 text-muted">{TRACK_TAG[r.track]}</span>}
               {applied && <span className="shrink-0 rounded border border-accent-2/40 px-1 font-mono text-[11px] leading-4 text-accent-2-300" suppressHydrationWarning>applied{appliedAgo(applied, now)}</span>}
             </span>
             <span className={`line-clamp-2 text-sm md:line-clamp-none md:truncate ${applied ? "text-fg/40" : "text-fg/70"}`}>{r.title}</span>
@@ -122,7 +126,7 @@ function RowList({ roles, nested, ctx }) {
     <ul>
       {roles.map((r) => (
         <RoleRow key={r.id} role={r} nested={nested} open={ctx.openId === r.id} applied={ctx.appliedFor(r)}
-          now={ctx.now} since={ctx.since} signedIn={ctx.signedIn} onToggle={ctx.onToggle} onMark={ctx.onMark} onUndo={ctx.onUndo} onCopy={ctx.onCopy} />
+          now={ctx.now} since={ctx.since} signedIn={ctx.signedIn} onToggle={ctx.onToggle} onMark={ctx.onMark} onUndo={ctx.onUndo} onCopy={ctx.onCopy} showTrack={ctx.showTrack} />
       ))}
     </ul>
   );
@@ -186,7 +190,7 @@ export function FreshList({ groups, ctx }) {
               {entries.map((e) =>
                 e.type === "role" ? (
                   <RoleRow key={e.role.id} role={e.role} open={ctx.openId === e.role.id} applied={ctx.appliedFor(e.role)}
-                    now={ctx.now} since={ctx.since} signedIn={ctx.signedIn} onToggle={ctx.onToggle} onMark={ctx.onMark} onUndo={ctx.onUndo} onCopy={ctx.onCopy} />
+                    now={ctx.now} since={ctx.since} signedIn={ctx.signedIn} onToggle={ctx.onToggle} onMark={ctx.onMark} onUndo={ctx.onUndo} onCopy={ctx.onCopy} showTrack={ctx.showTrack} />
                 ) : (
                   <Rollup key={e.key} label={`+ ${e.roles.length} more at ${e.company}`} open={!!openMore[e.key]}
                     onToggle={() => setOpenMore((m) => ({ ...m, [e.key]: !m[e.key] }))}>

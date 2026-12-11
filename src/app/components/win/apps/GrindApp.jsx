@@ -16,6 +16,7 @@ import GrindApplications from "./GrindApplications";
 import GrindLogDialog from "./GrindLogDialog";
 import GrindDeleteDialog from "./GrindDeleteDialog";
 import { track } from "@/lib/track";
+import { BOARD_TRACKS } from "@/lib/grind/fields";
 import "./apps.css";
 import "./list.css";
 import "./taskmgr.css";
@@ -160,7 +161,9 @@ export default function GrindApp() {
   }, [run, sort]);
   const tracks = useMemo(() => {
     const base = run({ track: "all" });
-    return { all: base.length, swe: base.filter((r) => r.track === "swe").length, pm: base.filter((r) => r.track === "pm").length };
+    const out = { all: base.length };
+    for (const t of BOARD_TRACKS) out[t.id] = base.filter((r) => r.track === t.id).length;
+    return out;
   }, [run]);
   const regionCounts = useMemo(() => {
     const m = Object.fromEntries(REGIONS.map((g) => [g, 0]));
@@ -397,11 +400,7 @@ export default function GrindApp() {
       ) : (
         <>
           <div className="wa-cmd gr-cmd">
-            {[
-              ["all", "All"],
-              ["swe", "SWE"],
-              ["pm", "PM"],
-            ].map(([v, label]) => (
+            {[["all", "All"], ...BOARD_TRACKS.map((t) => [t.id, t.short])].map(([v, label]) => (
               <button key={v} type="button" className="wa-cmd-btn" aria-pressed={f.track === v} onClick={() => set({ track: v })}>
                 {label} <span className="wa-dim">{tracks[v]}</span>
               </button>

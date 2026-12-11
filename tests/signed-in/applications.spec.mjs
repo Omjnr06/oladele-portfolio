@@ -153,3 +153,50 @@ test("the activity heatmap lives in Overview, and clicking a day lists what you 
   await expect(list).toBeHidden();
   await expect(day).toHaveAttribute("aria-pressed", "false");
 });
+
+test("first visit asks for tracks; saving them makes the board open on For you, and the menu reopens it", async ({ page }) => {
+  await page.goto("/grind/board?theme=modern-cyan");
+  const card = page.locator("[data-track-picker]");
+  await expect(card.getByRole("heading", { name: "What are you looking for?" })).toBeVisible();
+  const save = card.getByRole("button", { name: "Pick at least one" });
+  await expect(save).toBeDisabled();
+  await card.getByRole("button", { name: "Data & AI" }).click();
+  await card.getByRole("button", { name: "Quant" }).click();
+  await card.getByRole("button", { name: "Show me these 2" }).click();
+  await expect(card).toHaveCount(0);
+
+  const track = page.getByRole("radiogroup", { name: "Track" });
+  await expect(track.locator('[data-value="foryou"]')).toHaveAttribute("aria-checked", "true");
+  await expect(page).not.toHaveURL(/track=/);
+  const { rows: [s] } = await db().query("select tracks, onboarded_at from user_settings where user_id = $1", [me.id]);
+  expect([...s.tracks].sort()).toEqual(["data", "quant"]);
+  expect(s.onboarded_at).not.toBeNull();
+
+  await page.reload();
+  await expect(track.locator('[data-value="foryou"]')).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("[data-track-picker]")).toHaveCount(0);
+  await track.locator('[data-value="all"]').click();
+  await expect(page).toHaveURL(/track=all/);
+
+  await page.getByRole("button", { name: "Account: Ada" }).click();
+  await page.getByRole("link", { name: "Your tracks" }).click();
+  await expect(card.getByRole("button", { name: "Data & AI" })).toHaveAttribute("aria-pressed", "true");
+  await expect(card.getByRole("button", { name: "Software" })).toHaveAttribute("aria-pressed", "false");
+  await card.getByRole("button", { name: "Cancel" }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test("'Not now' answers the question for good and leaves the board on All", async ({ page }) => {
+  await page.goto("/grind/board?theme=paper");
+  const card = page.locator("[data-track-picker]");
+  await card.getByRole("button", { name: "Not now" }).click();
+  await expect(card).toHaveCount(0);
+  const track = page.getByRole("radiogroup", { name: "Track" });
+  await expect(track.locator('[data-value="all"]')).toHaveAttribute("aria-checked", "true");
+  await expect(track.locator('[data-value="foryou"]')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("[data-track-picker]")).toHaveCount(0);
+  const { rows: [s] } = await db().query("select tracks, onboarded_at from user_settings where user_id = $1", [me.id]);
+  expect(s.tracks).toEqual([]);
+  expect(s.onboarded_at).not.toBeNull();
+});

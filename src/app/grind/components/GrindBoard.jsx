@@ -4,14 +4,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { REGIONS } from "../lib/normalize";
 import { hydrateRows } from "../lib/rows";
-import { DEFAULTS, ago, filterRoles, groupByCompany, groupByFreshness, seasonOptions, toQuery } from "../lib/filters";
+import { DEFAULTS, FOR_YOU, PICK_TRACKS_EVENT, ago, filterRoles, groupByCompany, groupByFreshness, seasonOptions, toQuery } from "../lib/filters";
+import { BOARD_TRACKS, livePicks } from "@/lib/grind/fields";
+import { TrackPicker } from "./TrackPicker";
 import { urlKey } from "@/lib/grind/keys";
 import { Chip, Search, Segmented, Select } from "./Controls";
 import { CompanyList, FreshList } from "./RoleList";
 import { Ticker } from "./Ticker";
 import { Kbd } from "./Kbd";
 import { ACTIVE } from "../lib/status";
-import { addFromRole, listApplications, removeApplication } from "../lib/applications";
+import { addFromRole, listApplications, removeApplication, saveTracks } from "../lib/applications";
 import { Toast } from "./Toast";
 import { LiveDot } from "./LiveDot";
 import { track } from "@/lib/track";
@@ -23,7 +25,7 @@ const SESSION_GAP = 30 * 6e4;
 const BOARD = "/grind/board";
 const FILTER_KEYS = ["track", "top", "region", "season", "age", "q", "view", "hide"];
 
-export default function GrindBoard({ feed, account, initial }) {
+export default function GrindBoard({ feed, account, settings = null, home: homeAtLoad = "all", initial, pickTracks = false }) {
   const signedIn = !!account;
   const router = useRouter();
   const { generatedAt, error: feedError } = feed;
@@ -37,7 +39,19 @@ export default function GrindBoard({ feed, account, initial }) {
   const [applied, setApplied] = useState({ rows: null, error: null, loading: false });
   const [appliedMap, setAppliedMap] = useState(() => new Map());
   const [toast, setToast] = useState(null);
+  // Their saved settings and the tracks "For you" shows. home = the track when the URL names none.
+  const [saved, setSaved] = useState(settings);
+  const [picks, setPicks] = useState(() => livePicks(settings?.tracks));
+  const [home, setHome] = useState(homeAtLoad);
+  // "first" the first time they open the board signed in; "edit" from the account menu (?pick=tracks).
+  const [picker, setPicker] = useState(() => (!account || !settings ? null : !settings.onboarded_at ? "first" : pickTracks ? "edit" : null));
   const searchRef = useRef(null);
+  useEffect(() => {
+    if (!account || !settings) return;
+    const open = () => { setPicker("edit"); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    window.addEventListener(PICK_TRACKS_EVENT, open);
+    return () => window.removeEventListener(PICK_TRACKS_EVENT, open);
+  }, [account, settings]);
   const barRef = useRef(null);
   const wrapRef = useRef(null);
   const mapRef = useRef(appliedMap);
@@ -85,16 +99,17 @@ export default function GrindBoard({ feed, account, initial }) {
   useEffect(() => {
     const t = setTimeout(() => {
       if (window.location.pathname !== BOARD) return;
-      const want = new URLSearchParams(toQuery({ ...f, q }).slice(1));
+      const want = new URLSearchParams(toQuery({ ...f, q }, home).slice(1));
       const next = new URLSearchParams(window.location.search);
       for (const k of FILTER_KEYS) next.delete(k);
+      next.delete("pick"); // the account menu's "Your tracks" link has done its job once the card is open
       for (const [k, v] of want) next.set(k, v);
       const qs = next.toString().replaceAll("%2C", ",");
       if (qs === window.location.search.slice(1).replaceAll("%2C", ",")) return;
       window.history.replaceState(null, "", `${BOARD}${qs ? `?${qs}` : ""}`);
     }, 0);
     return () => clearTimeout(t);
-  }, [f, q]);
+  }, [f, q, home]);
 
   useLayoutEffect(() => {
     const el = barRef.current;
@@ -174,12 +189,51 @@ export default function GrindBoard({ feed, account, initial }) {
   }, [showToast]);
 
   const live = useMemo(() => ({ ...f, q }), [f, q]);
-  const run = useCallback((over) => filterRoles(roles, { ...live, ...over }, { now, since, isApplied }), [roles, live, now, since, isApplied]);
+  const run = useCallback((over) => filterRoles(roles, { ...live, ...over }, { now, since, isApplied, picks }), [roles, live, now, since, isApplied, picks]);
   const filtered = useMemo(() => run({}), [run]);
   const trackCounts = useMemo(() => {
     const base = run({ track: "all" });
-    return { all: base.length, swe: base.filter((r) => r.track === "swe").length, pm: base.filter((r) => r.track === "pm").length };
-  }, [run]);
+    const out = { all: base.length, [FOR_YOU]: 0 };
+    for (const t of BOARD_TRACKS) out[t.id] = 0;
+    for (const r of base) {
+      if (r.track in out) out[r.track]++;
+      if (picks.includes(r.track)) out[FOR_YOU]++;
+    }
+    return out;
+  }, [run, picks]);
+  const trackOptions = [
+    ...(picks.length ? [{ value: FOR_YOU, label: "For you", count: trackCounts[FOR_YOU] }] : []),
+    { value: "all", label: "All", count: trackCounts.all },
+    ...BOARD_TRACKS.map((t) => ({ value: t.id, label: t.short, count: trackCounts[t.id] })),
+  ];
+
+  const pickSave = useCallback(async (tracks) => {
+    try {
+      const s = await saveTracks(saved, tracks);
+      setSaved(s);
+      setPicks(livePicks(s.tracks));
+      setHome(FOR_YOU);
+      set({ track: FOR_YOU });
+      setPicker(null);
+      showToast({ msg: "Saved. Your board now opens on For you." });
+      return true;
+    } catch (e) {
+      showToast({ msg: `Couldn't save your tracks${e.message ? ` (${e.message})` : ""}. Try again.`, error: true });
+      return false;
+    }
+  }, [saved, set, showToast]);
+  const pickDismiss = useCallback(async () => {
+    if (picker !== "first") { setPicker(null); return true; }
+    try {
+      // Saving what they have (nothing) marks the question as answered, so it doesn't come back.
+      setSaved(await saveTracks(saved, saved?.tracks || []));
+      setPicker(null);
+      return true;
+    } catch (e) {
+      showToast({ msg: `Couldn't save that${e.message ? ` (${e.message})` : ""}. Try again.`, error: true });
+      return false;
+    }
+  }, [picker, saved, showToast]);
   const regionCounts = useMemo(() => {
     const m = Object.fromEntries(REGIONS.map((g) => [g, 0]));
     for (const r of run({ regions: [] })) for (const g of r.regions) m[g]++;
@@ -190,7 +244,7 @@ export default function GrindBoard({ feed, account, initial }) {
   const groups = useMemo(() => (f.view === "company" ? groupByCompany(filtered) : groupByFreshness(filtered, now)), [filtered, f.view, now]);
   const roleById = useMemo(() => new Map(roles.map((r) => [r.id, r])), [roles]);
 
-  const dirty = toQuery({ ...DEFAULTS, ...f, q, view: "fresh" }) !== "";
+  const dirty = toQuery({ ...DEFAULTS, ...f, q, view: "fresh" }, home) !== "";
   const toggleRegion = (g) => set({ regions: f.regions.includes(g) ? f.regions.filter((x) => x !== g) : [...f.regions, g] });
 
   useEffect(() => {
@@ -235,7 +289,9 @@ export default function GrindBoard({ feed, account, initial }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [signedIn, roleById, mark, copyLink, router]);
 
-  const ctx = { now, since, signedIn, openId, onToggle, onMark: mark, onUndo, onCopy: copyLink, appliedFor };
+  // Rows say their track when the list mixes tracks.
+  const showTrack = f.track === "all" || (f.track === FOR_YOU && picks.length > 1);
+  const ctx = { now, since, signedIn, openId, onToggle, onMark: mark, onUndo, onCopy: copyLink, appliedFor, showTrack };
   const isLive = genTs && now - genTs < 45 * 6e4;
 
   return (
@@ -260,23 +316,36 @@ export default function GrindBoard({ feed, account, initial }) {
             </div>
           </header>
 
+          {picker && (
+            <TrackPicker key={picker} first={picker === "first"} picked={picker === "edit" ? picks : []}
+              onSave={pickSave} onDismiss={pickDismiss} />
+          )}
+
           <div ref={barRef} className="sticky top-0 z-20 md:pill:top-19 -mx-4 border-b border-line bg-ink/85 px-4 py-3 backdrop-blur-md md:-mx-8 md:px-8">
             <div className="flex flex-wrap items-center gap-2">
-              <Segmented id="track" label="Track" value={f.track} onChange={(v) => set({ track: v })}
-                options={[{ value: "all", label: "All", count: trackCounts.all }, { value: "swe", label: "SWE", count: trackCounts.swe }, { value: "pm", label: "PM", count: trackCounts.pm }]} />
-              <Segmented id="view" label="Group by" value={f.view} onChange={(v) => set({ view: v })}
-                options={[{ value: "fresh", label: "Freshness" }, { value: "company", label: "Company" }]} />
-              <Search ref={searchRef} value={f.q} onChange={(v) => set({ q: v })} shortcut />
-              {signedIn && (
-                <Link href="/grind/applications"
-                  className="flex h-10 shrink-0 items-center gap-2 rounded-lg border border-accent-2/40 bg-accent-2/10 px-3 text-sm font-medium text-accent-2-200 transition-[background-color,transform] duration-150 hover:bg-accent-2/20 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                  My applications
-                  {applied.rows && <span className="font-mono text-[11px] tabular-nums text-accent-2-300">{activeApps} active</span>}
-                  <span aria-hidden className="hidden md:inline-flex"><Kbd>m</Kbd></span>
-                </Link>
-              )}
+              {/* Up to 7 options: on narrow screens the row scrolls sideways rather than wrapping. */}
+              <div className="max-w-full overflow-x-auto scrollbar-hide">
+                <Segmented id="track" label="Track" value={f.track} onChange={(v) => set({ track: v })} options={trackOptions} />
+              </div>
+              {/* Search and My applications wrap as one group, so neither is ever stranded on a line alone. */}
+              <div className="flex min-w-[min(100%,26rem)] flex-1 items-center gap-2">
+                <Search ref={searchRef} value={f.q} onChange={(v) => set({ q: v })} shortcut />
+                {signedIn && (
+                  <Link href="/grind/applications"
+                    className="flex h-10 shrink-0 items-center gap-2 rounded-lg border border-accent-2/40 bg-accent-2/10 px-3 text-sm font-medium text-accent-2-200 transition-[background-color,transform] duration-150 hover:bg-accent-2/20 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                    My applications
+                    {applied.rows && <span className="font-mono text-[11px] tabular-nums text-accent-2-300">{activeApps} active</span>}
+                    <span aria-hidden className="hidden md:inline-flex"><Kbd>m</Kbd></span>
+                  </Link>
+                )}
+              </div>
             </div>
-            <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none [&::-webkit-scrollbar]:hidden">
+            {/* Sideways scroll on narrow screens; the fade hints there are more chips past the edge. */}
+            <div className="mt-2 flex items-center gap-2 overflow-x-auto pr-8 scrollbar-hide [mask-image:linear-gradient(to_right,black_calc(100%-32px),transparent)]">
+              <div className="shrink-0">
+                <Segmented id="view" label="Group by" value={f.view} onChange={(v) => set({ view: v })}
+                  options={[{ value: "fresh", label: "Freshness" }, { value: "company", label: "Company" }]} />
+              </div>
               <Select label="Posted" value={f.age} onChange={(v) => set({ age: v })}
                 options={[{ value: "all", label: "Any time" }, { value: "today", label: "Today" }, { value: "week", label: "This week" }, { value: "month", label: "This month" }, ...(since ? [{ value: "new", label: "Since last visit" }] : [])]} />
               <Select label="Term" value={f.season} onChange={(v) => set({ season: v })}
@@ -293,7 +362,7 @@ export default function GrindBoard({ feed, account, initial }) {
           <div className="flex items-center gap-4 py-4 font-mono text-xs text-muted">
             <span><span className="text-fg"><Ticker value={filtered.length} /></span> roles</span>
             {dirty && (
-              <button type="button" onClick={() => setF({ ...DEFAULTS, view: f.view })}
+              <button type="button" onClick={() => setF({ ...DEFAULTS, track: home, view: f.view })}
                 className="h-8 rounded-md px-2 transition-[color] duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-accent">
                 Clear filters
               </button>
@@ -313,7 +382,7 @@ export default function GrindBoard({ feed, account, initial }) {
           {feedError ? (
             <div className="py-24">
               <p className="text-base text-fg">The pipeline feed didn&apos;t load: {feedError}.</p>
-              <p className="mt-2 text-sm text-muted">GitHub may be rate-limiting or the bot-state branch is mid-publish. It usually clears within a minute.</p>
+              <p className="mt-2 text-sm text-muted">GitHub may be rate-limiting or the feed is mid-publish. It usually clears within a minute.</p>
               <button type="button" onClick={() => router.refresh()} className="mt-6 h-10 rounded-lg bg-accent px-4 text-sm font-medium text-ink transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 Try again
               </button>
@@ -322,14 +391,14 @@ export default function GrindBoard({ feed, account, initial }) {
             <div className="py-24">
               <p className="text-base text-fg">No roles match these filters.</p>
               <p className="mt-2 text-sm text-muted">Try another region or term, or widen the posted window.</p>
-              <button type="button" onClick={() => setF({ ...DEFAULTS, view: f.view })} className="mt-6 h-10 rounded-lg border border-line px-4 text-sm text-fg transition-[border-color,transform] duration-150 hover:border-line-strong active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <button type="button" onClick={() => setF({ ...DEFAULTS, track: home, view: f.view })} className="mt-6 h-10 rounded-lg border border-line px-4 text-sm text-fg transition-[border-color,transform] duration-150 hover:border-line-strong active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 Clear filters
               </button>
             </div>
           ) : f.view === "company" ? (
-            <CompanyList key={toQuery(live)} groups={groups} ctx={ctx} />
+            <CompanyList key={toQuery(live, home)} groups={groups} ctx={ctx} />
           ) : (
-            <FreshList key={toQuery(live)} groups={groups} ctx={ctx} />
+            <FreshList key={toQuery(live, home)} groups={groups} ctx={ctx} />
           )}
 
         <Toast toast={toast} onDismiss={dismiss} />
