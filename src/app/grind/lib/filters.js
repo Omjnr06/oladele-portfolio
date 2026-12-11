@@ -1,4 +1,11 @@
+import { BOARD_TRACKS } from "../../../lib/grind/fields.js";
+
 export const DAY = 864e5;
+/** "foryou" = the tracks someone picked; it's their default once they've picked any. */
+export const FOR_YOU = "foryou";
+/** The account menu asks the board (if it's open) to show the track picker. */
+export const PICK_TRACKS_EVENT = "grind:pick-tracks";
+const TRACK_VALUES = new Set(["all", FOR_YOU, ...BOARD_TRACKS.map((t) => t.id)]);
 
 export const DEFAULTS = { track: "all", top: false, regions: [], season: "all", age: "all", q: "", view: "fresh", hideApplied: false };
 
@@ -13,11 +20,12 @@ export const ROLLUP_AFTER = 3;
 
 const one = (v) => (Array.isArray(v) ? v[0] : v);
 
-export function parseParams(sp = {}) {
+/** home: the track when the URL names none ("foryou" for someone with picks, else "all"). */
+export function parseParams(sp = {}, home = "all") {
   const track = one(sp.track);
   const age = one(sp.age);
   return {
-    track: ["swe", "pm"].includes(track) ? track : "all",
+    track: TRACK_VALUES.has(track) && !(track === FOR_YOU && home !== FOR_YOU) ? track : home,
     top: one(sp.top) === "1",
     regions: (one(sp.region) || "").split(",").map((s) => s.trim()).filter(Boolean),
     season: one(sp.season) || "all",
@@ -28,9 +36,9 @@ export function parseParams(sp = {}) {
   };
 }
 
-export function toQuery(f) {
+export function toQuery(f, home = "all") {
   const p = new URLSearchParams();
-  if (f.track !== "all") p.set("track", f.track);
+  if (f.track !== home) p.set("track", f.track);
   if (f.top) p.set("top", "1");
   if (f.regions.length) p.set("region", f.regions.join(","));
   if (f.season !== "all") p.set("season", f.season);
@@ -47,11 +55,11 @@ export function bucketOf(seen, now) {
   return BUCKETS.find((b) => age < b.max).key;
 }
 
-export function filterRoles(roles, f, { now, since, isApplied }) {
+export function filterRoles(roles, f, { now, since, isApplied, picks = [] }) {
   const needle = f.q.trim().toLowerCase();
   const maxAge = f.age === "today" ? DAY : f.age === "week" ? 7 * DAY : f.age === "month" ? 30 * DAY : Infinity;
   return roles.filter((r) => {
-    if (f.track !== "all" && r.track !== f.track) return false;
+    if (f.track === FOR_YOU ? !picks.includes(r.track) : f.track !== "all" && r.track !== f.track) return false;
     if (f.top && r.tier !== "A") return false;
     if (f.regions.length && !r.regions.some((g) => f.regions.includes(g))) return false;
     if (f.season !== "all" && r.season !== f.season) return false;

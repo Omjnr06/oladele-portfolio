@@ -134,6 +134,13 @@ on conflict (url_key) do update set
               title: "feat: home page with the live board reel, public beta",
               body: `${NAME} got a home page and opened to its first beta users, with anonymous totals feeding the numbers at the top of this page.`,
             },
+            {
+              hash: "a7d45b6",
+              repo: "grind-backend",
+              date: "Dec 10, 2026",
+              title: "feat: data, quant and hardware tracks",
+              body: "Roles now sort into five tracks instead of two, going by each tracker's own category first and job titles second. Hardware roles the old bot used to drop were added quietly, dated by when they were posted, so they didn't bury the board as new.",
+            },
           ],
         },
       ],
@@ -169,8 +176,9 @@ on conflict (url_key) do update set
       blocks: [
         { type: "heading", text: "What's next", color: "accent" },
         { type: "points", tone: "neutral", items: [
+          { title: "Straight from the source", body: "Today Grind is only as fast as the public trackers it reads, and a role takes hours to reach them after a company posts it. Next it checks companies' own job boards directly, so roles show up minutes after they're posted." },
           { title: "Instant alerts", body: "An email the moment a role you care about opens, instead of waiting for a digest." },
-          { title: "Finance roles", body: "Investment banking, private equity, venture capital and consulting, alongside data, quant and hardware tracks." },
+          { title: "Finance roles", body: "Investment banking, private equity, venture capital and consulting, alongside the data, quant and hardware tracks." },
           { title: "A Chrome extension", body: "Mark a role applied from the company's own application page." },
         ] },
         { type: "note", body: "This case study is updated as the project moves. Last updated December 2026." },

@@ -109,3 +109,12 @@ export async function setApplicationStatus(id, status) {
 export async function deleteAccount() {
   return call("/api/grind/account/delete", { method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ confirm: "delete" }) });
 }
+
+/** Save someone's tracks, keeping the rest of their settings as they are. */
+export async function saveTracks(settings, tracks) {
+  const { regions = [], terms = [], targets = [] } = settings || {};
+  const j = await call("/api/grind/settings", {
+    method: "PUT", headers: JSON_HEADERS, body: JSON.stringify({ tracks, regions, terms, targets }),
+  });
+  return j.settings;
+}

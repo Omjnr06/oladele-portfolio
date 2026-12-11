@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { PICK_TRACKS_EVENT } from "../lib/filters";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { DeleteAccount } from "./DeleteAccount";
@@ -68,6 +69,18 @@ function AccountChip({ account }) {
             </p>
             <p className="px-2 pb-2 font-mono text-xs text-muted">{maskEmail(account.email)}</p>
             <div className="border-t border-line pt-2">
+              <Link href="/grind/board?pick=tracks"
+                onClick={(e) => {
+                  setOpen(false);
+                  // Already on the board: open the card in place (a same-page link wouldn't remount it).
+                  if (window.location.pathname === "/grind/board") {
+                    e.preventDefault();
+                    window.dispatchEvent(new Event(PICK_TRACKS_EVENT));
+                  }
+                }}
+                className={`flex h-10 w-full items-center rounded-md px-2 text-left text-sm text-fg/85 transition-[background-color,color] duration-150 hover:bg-bright/[0.06] hover:text-fg ${focusRing}`}>
+                Your tracks
+              </Link>
               <button type="button" onClick={signOut} disabled={busy}
                 className={`flex h-10 w-full items-center rounded-md px-2 text-left text-sm text-fg/85 transition-[background-color,color] duration-150 hover:bg-bright/[0.06] hover:text-fg disabled:opacity-60 ${focusRing}`}>
                 {busy ? "Signing out…" : "Sign out"}

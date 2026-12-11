@@ -2,12 +2,15 @@ import { regionsFor, seasonFor } from "./normalize";
 
 export const FEED_TAG = "grind-feed";
 
-// The GitHub API serves the bot-state file fresh. raw.githubusercontent.com sits behind a
-// ~5-minute CDN cache, so it's only the fallback (e.g. if the API rate-limits us).
-const API_URL = "https://api.github.com/repos/Omjnr06/Grind/contents/open_roles.json?ref=bot-state";
-const RAW_URL = "https://raw.githubusercontent.com/Omjnr06/Grind/bot-state/open_roles.json";
+// grind-backend publishes open_roles.json as the only commit on its `feed` branch every run. (Until
+// Dec 10 2026 this read the old bot's `bot-state` branch in Omjnr06/Grind; the two matched daily in
+// shadow comparisons before the switch, and that branch is kept as an archive.)
+// The GitHub API serves the file fresh. raw.githubusercontent.com sits behind a ~5-minute CDN
+// cache, so it's only the fallback (e.g. if the API rate-limits us).
+const API_URL = "https://api.github.com/repos/Omjnr06/grind-backend/contents/open_roles.json?ref=feed";
+const RAW_URL = "https://raw.githubusercontent.com/Omjnr06/grind-backend/feed/open_roles.json";
 
-// Backstop only: the bot calls /api/grind/revalidate after every run, which expires this immediately.
+// Backstop only: grind-backend calls /api/grind/revalidate after every run, which expires this immediately.
 const CACHE = { next: { revalidate: 900, tags: [FEED_TAG] } };
 
 // A posting's text can carry a raw control character (copied from a job site), which JSON forbids

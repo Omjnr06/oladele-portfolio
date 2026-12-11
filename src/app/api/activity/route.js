@@ -4,7 +4,7 @@ export const dynamic = "force-static";
 export const revalidate = 900;
 
 const USER = contact.find((c) => c.id === "github")?.href.split("/").filter(Boolean).pop();
-const SKIP_REFS = ["refs/heads/bot-state"];
+const SKIP_REFS = ["refs/heads/bot-state", "refs/heads/feed"];
 const BOT = /\b(bot|github-actions|automated|auto-update)\b/i;
 
 function describe(e) {
