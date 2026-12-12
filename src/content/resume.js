@@ -1,9 +1,9 @@
 export const skills = [
   { id: "languages", category: "LANGUAGES & FRAMEWORKS", items: ["Python", "JavaScript", "TypeScript", "PostgreSQL", "Java", "HTML/CSS", "R", "C", "React", "Next.js", "Express.js", "Flask", "FastAPI", "Tailwind CSS"] },
-  { id: "tools", category: "DEVELOPER TOOLS", items: ["Git", "GitHub", "GitHub Actions (CI/CD)", "Docker", "Nginx", "Redis", "Supabase", "Neon", "REST APIs", "MSW", "VS Code", "Figma", "Notion", "GitHub Copilot"] },
+  { id: "tools", category: "DEVELOPER TOOLS", items: ["Git", "GitHub", "GitHub Actions (CI/CD)", "Docker", "Nginx", "Redis", "Supabase", "Neon", "REST APIs", "Tableau", "MSW", "VS Code", "Figma", "Notion", "GitHub Copilot"] },
   { id: "data", category: "DATA LIBRARIES", items: ["PyTorch", "TensorFlow", "Keras", "NumPy", "Pandas", "Matplotlib", "Seaborn", "Transfer Learning", "Monte Carlo Methods"] },
-  { id: "concepts", category: "CONCEPTS", items: ["Data Structures & Algorithms", "Real Time Data Pipelines", "API Integration", "Distributed Systems"] },
-  { id: "other", category: "OTHER CAPABILITIES", items: ["Computer Vision", "Sound Engineering", "Event Management", "Arabic", "Microsoft Office Suite"] },
+  { id: "concepts", category: "CONCEPTS", items: ["Data Structures & Algorithms", "Real Time Data Pipelines", "API Integration", "Distributed Systems", "System Design"] },
+  { id: "other", category: "OTHER CAPABILITIES", items: ["Computer Vision", "Agentic AI (MCP)", "Sound Engineering", "Event Management", "Arabic", "Microsoft Office Suite"] },
 ];
 
 export const experience = [
@@ -19,8 +19,9 @@ export const experience = [
     location: "London, ON",
     points: [
       "Lead product for a carbon tracking platform replacing a 24 column manual Excel workflow spanning 9 departments, 2 facilities, and 300+ line items (150+ tonnes CO2e baseline), defining requirements with leadership and a phased roadmap.",
-      "Lead 6 developers building a Next.js, FastAPI, and Neon (PostgreSQL) platform with role based admin and department views, replacing VLOOKUP driven calculations with automated lookups against a 95 item emissions factor library.",
-      "Prioritized cost vs. carbon decision support after finding eco alternatives were logged on only 14% of purchases, scoping recommendations for cheaper, lower emission options, carbon offset comparisons, and utility and BAS HVAC data ingestion.",
+      "Lead 6 developers building the platform in Next.js, FastAPI, and Neon (PostgreSQL), owning the system architecture and data model.",
+      "Designed a normalized PostgreSQL schema and FastAPI calculation service that replaces VLOOKUP driven calculations with automated lookups against a 95 item emissions factor library, tagging every value as confirmed, inferred, or default for data reliability.",
+      "Architected ingestion pipelines for utility bills and Building Automation System (BAS) HVAC data with role based access control separating admin and department level entry, and scoped cost vs. carbon decision support after finding eco alternatives were logged on only 14% of purchases.",
     ],
   },
   {
@@ -106,6 +107,17 @@ export const experience = [
 
 export const resumeProjects = [
   {
+    id: "resume-grind",
+    project: "grind",
+    title: "Grind - Internship Job Board",
+    stack: "Python, PostgreSQL, Next.js, GitHub Actions",
+    date: "Jul. 2026 - Present",
+    points: [
+      "Designed and run a live service used by real students, ingesting, normalizing, and deduplicating 3,550 job postings from 7 sources every 15 minutes, with an automated nightly shadow compare (3,170/3,170 reconciled).",
+      "Built a Python engine on GitHub Actions that writes a cached feed the Next.js site reads instead of querying the database per view, keeping the board fast at $0 infrastructure cost; 100/100 recent runs succeeded.",
+    ],
+  },
+  {
     id: "resume-the-vault",
     project: "the-vault",
     title: "The Vault - AI Financial Dashboard",
@@ -148,17 +160,6 @@ export const resumeProjects = [
     points: [
       "Developed a full-stack social analytics web application by integrating the Spotify Web API with a React frontend and Supabase backend, securely normalizing and storing real-time user listening history.",
       "Uncovered community-level music trends by writing complex SQL queries to clean, aggregate, and normalize raw JSON data, successfully processing over 100 top tracks among university club members to deliver personalized comparative dashboards.",
-    ],
-  },
-  {
-    id: "resume-internship-pipeline",
-    project: "grind",
-    title: "Internship Alert Pipeline",
-    stack: "Python, GitHub Actions, REST APIs",
-    date: "Jul. 2026",
-    points: [
-      "Built an automated job-monitoring pipeline that aggregates ~720 postings per run across 5 sources, normalizes and deduplicates them by URL, and routes new or reopened roles through a 3-tier classifier by target company and location.",
-      "Deployed on a 15-minute GitHub Actions cron with committed state for reliable change detection, delivering filtered alerts through push notifications and email with fuzzy company matching to avoid missed or duplicate roles.",
     ],
   },
   {
