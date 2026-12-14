@@ -1,7 +1,6 @@
 export const ROUTES = [
   { name: "home", path: "/" },
   { name: "resume", path: "/resume" },
-  { name: "jam", path: "/projects/jam" },
   { name: "pimplenet", path: "/projects/pimplenet" },
   { name: "vault", path: "/projects/vault" },
   { name: "grind-study", path: "/projects/grind" },

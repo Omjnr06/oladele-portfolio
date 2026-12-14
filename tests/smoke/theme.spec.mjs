@@ -28,7 +28,7 @@ test("bad saved prefs fall back safely", async ({ page }) => {
   await page.goto("/resume");
   expect(await attrs(page)).toEqual({ pack: "paper", theme: "cream" });
   await page.addInitScript(() => localStorage.setItem("omj-prefs", JSON.stringify({ pack: "nope", variant: "nope" })));
-  await page.goto("/projects/jam");
+  await page.goto("/projects/pimplenet");
   expect(await attrs(page)).toEqual({ pack: "paper", theme: "cream" });
 });
 

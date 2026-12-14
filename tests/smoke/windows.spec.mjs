@@ -341,9 +341,9 @@ test("projects explorer opens case studies as their own windows", async ({ page 
   await explorer.getByRole("button", { name: "Case studies" }).click();
   const files = explorer.getByRole("option");
   await expect(files).toHaveCount(caseStudies.length);
-  await files.filter({ hasText: "JAM" }).dblclick();
-  await expect(page).toHaveURL(/\/projects\/jam$/);
-  const study = win(page, "JAM");
+  await files.filter({ hasText: "The Vault" }).dblclick();
+  await expect(page).toHaveURL(/\/projects\/vault$/);
+  const study = win(page, "The Vault");
   await expect(study).toHaveAttribute("data-focused", "");
   await study.getByRole("tab", { name: "Design" }).click();
   await expect(study.getByRole("tab", { name: "Design" })).toHaveAttribute("aria-selected", "true");

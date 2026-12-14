@@ -75,7 +75,7 @@ test("case study tabs work with the keyboard", async ({ page }) => {
 test("case study hero is visible before hydration", async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
-  await page.goto("/projects/jam");
+  await page.goto("/projects/pimplenet");
   await page.waitForTimeout(800);
   const opacity = await page.locator("main h1").evaluate((el) => getComputedStyle(el.closest(".rise-in")).opacity);
   expect(Number(opacity)).toBeGreaterThan(0.9);

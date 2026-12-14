@@ -11,7 +11,6 @@ const opts = (extra = {}) => ({
 });
 
 const TABS = {
-  jam: { path: "/projects/jam", tabs: ["Overview", "Demo", "Architecture", "Design", "Docs & Code"] },
   vault: { path: "/projects/vault", tabs: ["Overview", "Problem", "Architecture", "Design", "What's Next", "Docs & Code"] },
 };
 
