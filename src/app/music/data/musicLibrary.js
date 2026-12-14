@@ -217,7 +217,16 @@ export const musicLibrary = [
         location: "Unit 1508 Luxe London My Room",
         notes: "Data Sci 3000A was cooking me so I finished the fingerstyle version of this song. Will polish it later",
         videoUrl: "https://cgfgtbyzpztzfuqdqnzh.supabase.co/storage/v1/object/public/portfolio-media/Bohemian-Rhapsody-piano.mp4"
-      }
+      },
+      {
+        id: "guitar 05",
+        title: "Shallow Cover on Acoustic V1",
+        originalArtist: "Lady Gaga, Bradley Cooper",
+        date: "2026.12.14",
+        location: "Unit 1508 Luxe London My Room",
+        notes: "This song is so fire, working on the fingerstyle but I think it would be cool for me to learn it with a strumming sort of pattern, that would be fire.",
+        videoUrl: "https://cgfgtbyzpztzfuqdqnzh.supabase.co/storage/v1/object/public/portfolio-media/shallow-guitar.mp4"
+      },
     ] 
   },
   { 
