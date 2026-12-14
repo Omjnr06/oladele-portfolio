@@ -15,17 +15,17 @@ test("terminal tree lists every project and selecting one previews it", async ({
 });
 
 test("a ?p= link opens straight to that project", async ({ page }) => {
-  await page.goto("/projects?theme=modern-cyan&p=jam");
-  await expect(page.locator('[data-leaf="jam"][aria-current="true"]')).toBeAttached();
+  await page.goto("/projects?theme=modern-cyan&p=flowlytics");
+  await expect(page.locator('[data-leaf="flowlytics"][aria-current="true"]')).toBeAttached();
 });
 
 test("graph view searches the bst for the selected project", async ({ page }, info) => {
   desktop(info);
   await page.goto("/projects?theme=modern-cyan");
   await page.getByRole("radio", { name: "--graph" }).click();
-  await page.getByRole("button", { name: /^JAM$/ }).click();
-  await expect(page.getByRole("button", { name: /^JAM$/ })).toHaveAttribute("aria-current", "true");
-  await expect(page.locator('[data-preview="jam"]').last()).toBeVisible();
+  await page.getByRole("button", { name: /^PimpleNet$/ }).click();
+  await expect(page.getByRole("button", { name: /^PimpleNet$/ })).toHaveAttribute("aria-current", "true");
+  await expect(page.locator('[data-preview="pimplenet"]').last()).toBeVisible();
 });
 
 test("the preview links to the case study", async ({ page }, info) => {

@@ -129,17 +129,17 @@ export const resumeProjects = [
       "Architected secure multi user infrastructure (encrypted token storage, row level isolation) and led a 3 person team from design through deployment.",
     ],
   },
-  {
-    id: "resume-jam",
-    project: "jam",
-    title: "JAM",
-    stack: "React Native, Expo, GraphQL (Apollo), Better Auth, PostgreSQL",
-    date: "June 2026 - Present",
-    points: [
-      "Built a cross-platform musician discovery app with React Native and Expo, engineering a typed data-access layer with a mock/live toggle to enable parallel frontend and backend development.",
-      "Architected the backend with an Apollo GraphQL server, Better Auth, and Neon Postgres, wiring authentication, Google OAuth, and email flows for a musician-matching platform.",
-    ],
-  },
+  // {
+  //   id: "resume-jam",
+  //   project: "jam",
+  //   title: "JAM",
+  //   stack: "React Native, Expo, GraphQL (Apollo), Better Auth, PostgreSQL",
+  //   date: "June 2026 - Present",
+  //   points: [
+  //     "Built a cross-platform musician discovery app with React Native and Expo, engineering a typed data-access layer with a mock/live toggle to enable parallel frontend and backend development.",
+  //     "Architected the backend with an Apollo GraphQL server, Better Auth, and Neon Postgres, wiring authentication, Google OAuth, and email flows for a musician-matching platform.",
+  //   ],
+  // },
   {
     id: "resume-url-shortener",
     project: "distributed-url-shortener",
