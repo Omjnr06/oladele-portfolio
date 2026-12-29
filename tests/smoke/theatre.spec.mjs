@@ -181,6 +181,81 @@ test.describe("grand theatre preview", () => {
     await expect(page.locator(".gt-board")).toBeInViewport();
   });
 
+  test("Deploy: scrolling plays the walk-through both ways, then journeys and piece cards take over", async ({ page }) => {
+    const errors = watchErrors(page);
+    const d = booth.find((b) => b.id === "deploy").diagram;
+    const [use, receipt] = d.scroll.map((id) => d.journeys.find((j) => j.id === id));
+    const steps = [...use.steps, ...receipt.steps];
+    await page.goto(`${SHOW}#booth-deploy`);
+    const ex = page.locator("#gt-exhibit-deploy");
+    await expect(ex.locator(".gt-sys-heading")).toHaveText(d.heading);
+    const caption = ex.locator(".gt-sys-caption");
+    // Scroll to a point in the walk-through: the title card, or the middle of step n (0-based).
+    const at = (p) => page.evaluate((p) => {
+      const el = document.querySelector(".gt-sys-track");
+      window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top + p * (el.offsetHeight - innerHeight), behavior: "instant" });
+    }, p);
+    const stepAt = (n) => 0.06 + (n + 0.7) * (0.87 / steps.length); // INTRO + a step, mostly drawn
+    await at(0);
+    await expect(ex.locator(".gt-sys-pin")).toHaveCSS("position", "sticky");
+    await expect(caption).toHaveText(d.scrollIntro);
+    await expect.poll(() => ex.locator(".gt-sys-title").evaluate((el) => Number(getComputedStyle(el).opacity))).toBeGreaterThan(0.5);
+    // Forwards into the receipt: its caption, and the camera has moved in.
+    const r3 = use.steps.length + 2;
+    await at(stepAt(r3));
+    await expect(caption).toHaveText(steps[r3].text);
+    await expect.poll(() => ex.locator(".gt-sys-cam").evaluate((el) => el.style.transform)).toContain("scale(");
+    // Back to the first journey: the receipt's arrows empty again.
+    await at(stepAt(1));
+    await expect(caption).toHaveText(steps[1].text);
+    const pickUp = receipt.steps[1].edges[0];
+    await expect.poll(() => ex.locator(".gt-sys-ink").nth(d.edges.findIndex((e) => `${e.from}>${e.to}` === pickUp)).evaluate((el) => Number(el.style.strokeDashoffset))).toBe(1);
+    // A journey button during the walk-through scrolls to its part of it.
+    await ex.getByRole("button", { name: receipt.label }).click();
+    await expect(caption).toHaveText(receipt.steps[0].text, { timeout: 8000 });
+    // At the end: the receipt's whole route stays lit, and it's handed over to the timed mode.
+    await at(1);
+    await expect(ex.locator(".gt-sys-edge[data-on]")).toHaveCount(new Set(receipt.steps.flatMap((s) => s.edges)).size);
+    // A piece opens its card (with what it replaced) and pulls the camera back; Escape closes it.
+    const db = d.nodes.find((n) => n.id === "db");
+    await ex.getByRole("button", { name: new RegExp(`^${db.name}:`) }).click();
+    await expect(ex.locator(".gt-sys-card")).toContainText(db.does);
+    await expect(ex.locator(".gt-sys-card")).toContainText(`Replaced ${db.was}`);
+    await expect(ex.locator(".gt-sys-cam")).toHaveAttribute("style", /transform: none/);
+    await page.keyboard.press("Escape");
+    await expect(ex.locator(".gt-sys-card")).toHaveCount(0);
+    // A journey the walk-through doesn't cover plays on its timer, camera and all.
+    await ex.getByRole("button", { name: "Shipping code" }).click();
+    await expect(ex.locator(".gt-sys-zone-code[data-on]")).toHaveCount(1, { timeout: 8000 });
+    await expect.poll(() => ex.locator(".gt-sys-cam").evaluate((el) => el.style.transform)).toContain("scale(");
+    expect(errors).toEqual([]);
+  });
+
+  test("Deploy with reduced motion: no pin, and a journey lights its whole route at once", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const errors = watchErrors(page);
+    const d = booth.find((b) => b.id === "deploy").diagram;
+    const receipt = d.journeys.find((j) => j.id === "receipt");
+    await page.goto(`${SHOW}#booth-deploy`);
+    const ex = page.locator("#gt-exhibit-deploy");
+    await expect(ex.locator(".gt-sys-pin")).toHaveCount(0);
+    await expect(ex.locator(".gt-sys-title")).toHaveCount(0);
+    await expect(ex.locator(".gt-sys-caption")).toHaveText(d.idle);
+    await ex.getByRole("button", { name: receipt.label }).click();
+    await expect(ex.locator(".gt-sys-caption")).toHaveText(receipt.steps.at(-1).text);
+    await expect(ex.locator(".gt-sys-edge[data-on]")).toHaveCount(new Set(receipt.steps.flatMap((s) => s.edges)).size);
+    expect(errors).toEqual([]);
+  });
+
+  test("the Green Room's photos are all served", async ({ page }) => {
+    await page.goto(`${SHOW}#green-room`);
+    for (const g of greenRoom.filter((x) => x.kind === "photo")) {
+      const base = g.src.replace("-1920.webp", "");
+      await expect(page.locator(`#green-room img[srcset*="${base}"], #green-room img[src*="${base}"]`), g.id).not.toHaveCount(0);
+      for (const w of [640, 1280, 1920]) expect((await page.request.get(`${base}-${w}.webp`)).status(), `${g.id} at ${w}px`).toBe(200);
+    }
+  });
+
   test("every room is built: nothing says it's still in rehearsal", async ({ page }) => {
     await page.goto(SHOW);
     await expect(page.getByText("In rehearsal")).toHaveCount(0);

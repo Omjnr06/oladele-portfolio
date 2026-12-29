@@ -14,7 +14,7 @@ export const acts = [
       { value: 30, label: "dev-hours a week", note: "6 devs, 5 hours each" },
       { value: "7–8", label: "hours a week from each PM" },
     ] },
-  { id: "foundations", number: "II", title: "Foundations", dates: "Nov 2026", light: "cool", status: "done",
+  { id: "foundations", number: "II", title: "Foundations", dates: "Nov to Dec 2026", light: "cool", status: "done",
     line: "Repo, CI, schema and database before a single feature.",
     intermission: [
       { value: "decisions", label: "decisions made", note: "every one is listed under Decisions" },
