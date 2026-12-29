@@ -2,3 +2,4 @@
 // not a hunt through the codebase.
 export const NAME = "Grind";
 export const PITCH = "Built by a student, for students.";
+export const TAGLINE = "Your whole internship search, in one place.";

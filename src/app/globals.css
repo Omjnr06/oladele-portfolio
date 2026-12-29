@@ -276,178 +276,202 @@ html[data-theme-switching]::view-transition-new(root) {
   }
 }
 
-/* /grind headline: "student" (CapToss.jsx). Letters hop, a stick figure in a grad cap pops up standing on
-   the word (absolutely placed, so the headline never moves), throws the cap up spinning, catches it.
-   One 2s toss; repeats while hovered. */
-.cap-word {
-  position: relative;
-  display: inline;
-  cursor: default;
-}
-
-.cap-letter {
-  display: inline-block;
-}
-
-.cap-word[data-run] .cap-letter {
-  animation: cap-hop 0.55s cubic-bezier(0.3, 0.7, 0.4, 1) calc(var(--i) * 0.05s) both;
-}
-
-@keyframes cap-hop {
+/* Shared by the headline's animated words (OnePlace.jsx): letters hop, and the figure's slot opens and closes. */
+@keyframes word-hop {
   40% {
     transform: translateY(-0.12em);
   }
 }
 
-.cap-slot {
-  position: absolute;
-  left: 58%;
-  bottom: calc(100% - 0.2em);
-  width: 0.64em;
-  height: 0.86em;
-  pointer-events: none;
-  translate: -50% 0;
-  animation: cap-open 0.35s cubic-bezier(0.3, 0.7, 0.3, 1) both;
-}
-
-.cap-slot[data-closing] {
-  animation: cap-close 0.3s cubic-bezier(0.5, 0, 0.7, 0.4) both;
-}
-
-@keyframes cap-open {
+@keyframes word-open {
   from {
     opacity: 0;
     transform: translateY(0.25em) scaleY(0.6);
   }
 }
 
-@keyframes cap-close {
+@keyframes word-close {
   to {
     opacity: 0;
     transform: translateY(0.25em) scaleY(0.6);
   }
 }
 
-.cap-slot {
-  transform-origin: 50% 100%;
+/* Grind landing: "one place" (OnePlace.jsx). A spreadsheet, an email and a sticky note pop up scattered,
+   arc over and drop into one folder (35-60%), the letters hop as the last lands, and a check draws itself.
+   One 2.4s round; repeats while hovered. It sits just after "place." (the headline is three lines, so
+   above the words would cover the line before), out of the text flow.
+ */
+.inbox-word {
+  position: relative;
+  display: inline;
+  white-space: nowrap;
+  cursor: default;
 }
 
-.cap-figure {
+.inbox-letter {
+  display: inline-block;
+}
+
+.inbox-word[data-run] .inbox-letter {
+  animation: word-hop 0.55s cubic-bezier(0.3, 0.7, 0.4, 1) calc(1.46s + var(--i) * 0.04s) both;
+}
+
+.inbox-slot {
+  position: absolute;
+  left: calc(100% + 0.3em);
+  bottom: 0.04em;
+  width: 1.6em;
+  height: 0.96em;
+  pointer-events: none;
+  transform-origin: 30% 100%;
+  animation: word-open 0.35s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+.inbox-slot[data-closing] {
+  animation: word-close 0.3s cubic-bezier(0.5, 0, 0.7, 0.4) both;
+}
+
+.inbox-figure {
   position: absolute;
   inset: 0;
+  animation: inbox-cycle 2.4s both;
 }
 
-.cap-svg {
+.inbox-svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
 }
 
-.cap-svg :is(g, path) {
+.inbox-svg :is(g, path) {
   transform-box: view-box;
 }
 
-.cap-board {
+.inbox-tab {
   fill: var(--color-accent);
   stroke: var(--color-accent);
+  stroke-width: 0.6;
 }
 
-.cap-tassel {
+.inbox-check {
   stroke: var(--color-accent);
-  transform-origin: 17.4px 6.2px;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: inbox-check 2.4s both;
 }
 
-[data-pack="paper"] .cap-tassel {
+[data-pack="paper"] .inbox-check {
   stroke: var(--color-accent-2);
 }
 
-.cap-man {
-  animation: cap-jump 2s both;
+.inbox-folder {
+  transform-origin: 20px 23px;
+  animation: inbox-folder 2.4s both;
 }
 
-.cap-legs {
-  transform-origin: 12px 31px;
-  animation: cap-legs 2s both;
+.inbox-sheet {
+  transform-origin: 0 0;
+  opacity: 0;
 }
 
-.cap-body {
-  animation: cap-toss-body 2s both;
+.inbox-a {
+  animation: inbox-a 2.4s both;
 }
 
-.cap-arm-l {
-  transform-origin: 12px 14.2px;
-  animation: cap-arm-l 2s both;
+.inbox-b {
+  animation: inbox-b 2.4s both;
 }
 
-.cap-arm-r {
-  transform-origin: 12px 14.2px;
-  animation: cap-arm-r 2s both;
+.inbox-c {
+  animation: inbox-c 2.4s both;
 }
 
-.cap-hat {
-  transform-origin: 12px 6.2px;
-  animation: cap-hat 2s both;
+/* each paper's inside lines fade as it lands, leaving a tidy stack of plain outlines */
+.inbox-a .inbox-detail {
+  animation: inbox-detail-a 2.4s both;
 }
 
-.cap-tassel {
-  animation: cap-tassel 2s both;
+.inbox-b .inbox-detail {
+  animation: inbox-detail-b 2.4s both;
 }
 
-/* crouch (20-28%), spring up (28-38%), land (38-46%) */
-@keyframes cap-jump {
-  0%, 28% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
-  38% { transform: translateY(-2.6px); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
-  46%, 100% { transform: translateY(0); }
+.inbox-c .inbox-detail {
+  animation: inbox-detail-c 2.4s both;
 }
 
-@keyframes cap-legs {
-  0%, 18% { transform: scaleY(1); }
-  27% { transform: scaleY(0.86); }
-  34%, 100% { transform: scaleY(1); }
+@keyframes inbox-detail-a {
+  0%, 36% { opacity: 1; }
+  42%, 100% { opacity: 0; }
 }
 
-@keyframes cap-toss-body {
-  0%, 18% { transform: translateY(0); }
-  27% { transform: translateY(1.3px); }
-  34%, 100% { transform: translateY(0); }
+@keyframes inbox-detail-b {
+  0%, 46% { opacity: 1; }
+  52%, 100% { opacity: 0; }
 }
 
-/* arms swing up to throw, stay up to catch, come down with the cap back on */
-@keyframes cap-arm-l {
-  0%, 22% { transform: rotate(0); }
-  32%, 66% { transform: rotate(108deg); }
-  82%, 100% { transform: rotate(0); }
+@keyframes inbox-detail-c {
+  0%, 55% { opacity: 1; }
+  61%, 100% { opacity: 0; }
 }
 
-@keyframes cap-arm-r {
-  0%, 22% { transform: rotate(0); }
-  32%, 66% { transform: rotate(-108deg); }
-  82%, 100% { transform: rotate(0); }
+/* no visible change: it only marks the end of a round (useWordToy's `cycle`) */
+@keyframes inbox-cycle {
+  to {
+    opacity: 1;
+  }
 }
 
-/* the cap flies up spinning (32-52%), falls back onto the head (52-68%) */
-@keyframes cap-hat {
-  0%, 32% { transform: translateY(0) rotate(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
-  52% { transform: translateY(-13px) rotate(200deg); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.5); }
-  68%, 100% { transform: translateY(0) rotate(360deg); }
+/* each paper: pops up scattered, floats, arcs over the folder, drops in with a small settle */
+@keyframes inbox-a {
+  0%, 4% { opacity: 0; transform: translate(6px, 9px) rotate(-40deg) scale(0.3); }
+  12% { opacity: 1; transform: translate(5px, 6px) rotate(-16deg) scale(1); animation-timing-function: ease-in-out; }
+  26% { opacity: 1; transform: translate(5.5px, 5px) rotate(-10deg) scale(1); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  33% { opacity: 1; transform: translate(15px, 3px) rotate(-4deg) scale(1); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  39% { opacity: 1; transform: translate(18.4px, 14.6px) rotate(-6deg) scale(1); }
+  44%, 100% { opacity: 1; transform: translate(18.6px, 13.6px) rotate(-4deg) scale(1); }
 }
 
-@keyframes cap-tassel {
-  0%, 34% { transform: rotate(0); }
-  44% { transform: rotate(-35deg); }
-  56% { transform: rotate(30deg); }
-  70% { transform: rotate(-20deg); }
-  80% { transform: rotate(10deg); }
-  90%, 100% { transform: rotate(0); }
+@keyframes inbox-b {
+  0%, 9% { opacity: 0; transform: translate(20px, 7px) rotate(25deg) scale(0.3); }
+  17% { opacity: 1; transform: translate(20px, 3.2px) rotate(9deg) scale(1); animation-timing-function: ease-in-out; }
+  36% { opacity: 1; transform: translate(20.4px, 2.6px) rotate(5deg) scale(1); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  43% { opacity: 1; transform: translate(20.4px, 1.2px) rotate(2deg) scale(1); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  49% { opacity: 1; transform: translate(20px, 14.1px) rotate(-1deg) scale(1); }
+  54%, 100% { opacity: 1; transform: translate(20px, 13.2px) rotate(0deg) scale(1); }
+}
+
+@keyframes inbox-c {
+  0%, 14% { opacity: 0; transform: translate(34px, 9px) rotate(40deg) scale(0.3); }
+  22% { opacity: 1; transform: translate(35px, 6px) rotate(18deg) scale(1); animation-timing-function: ease-in-out; }
+  44% { opacity: 1; transform: translate(34.5px, 5px) rotate(12deg) scale(1); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  52% { opacity: 1; transform: translate(25px, 3px) rotate(6deg) scale(1); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  58% { opacity: 1; transform: translate(21.6px, 14.9px) rotate(6deg) scale(1); }
+  63%, 100% { opacity: 1; transform: translate(21.4px, 13.9px) rotate(4deg) scale(1); }
+}
+
+/* the folder squashes a little as each paper lands, most for the last */
+@keyframes inbox-folder {
+  0%, 38%, 44%, 48%, 54%, 57%, 66%, 100% { transform: scaleY(1); }
+  41%, 51% { transform: scaleY(0.93); }
+  60% { transform: scaleY(0.87); }
+}
+
+@keyframes inbox-check {
+  0%, 64% { stroke-dashoffset: 1; opacity: 0; }
+  65% { stroke-dashoffset: 1; opacity: 1; animation-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1); }
+  76%, 100% { stroke-dashoffset: 0; opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cap-word[data-run] .cap-letter {
+  .inbox-word[data-run] .inbox-letter {
     animation: none;
   }
-  .cap-slot {
+  .inbox-slot {
     display: none;
+    opacity: 0;
+    visibility: hidden;
   }
 }
 
