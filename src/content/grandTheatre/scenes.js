@@ -125,4 +125,13 @@ export const scenes = [
       body: "The client added Materials, Printing and Utilities as categories, asked for three user levels and groups, wanted prices hidden from most staff, and asked for a \"Your Drafts\" list for anything that comes in by email. I mapped every request to a backend change and moved all of it to sprint 2.",
     },
   },
+  {
+    id: "it-call", date: "2026-12-17", act: "foundations", type: "client",
+    title: "Planning the move to Azure with the theatre's IT",
+    line: "The theatre is moving off physical servers to cloud based solutions, so the dashboard will live in its Azure, with staff signing in on the accounts they already have.",
+    cue: "azure-equivalents",
+    more: {
+      body: "We walked the theatre's IT team through the dashboard tech stack and how receipts would come in by email. After the call we swapped every tool that had an Azure equivalent (all tools within a contained resource group), drew the whole system on one page, and wrote the deployment plan with the exact access we need from IT. The first deployment is aimed at February. The full drawing is in Tech, under System.",
+    },
+  },
 ];

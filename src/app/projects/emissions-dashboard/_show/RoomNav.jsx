@@ -53,17 +53,21 @@ export default function RoomNav({ rooms, studyHref }) {
 
   // Any in-page link (a decision's "See how it's built", a deep link inside the page) remembers
   // where you were, and a Back button takes you there. Using the room nav or going back clears it.
+  // It remembers the link itself and where it sat on screen, not a scroll position: rooms above it
+  // can change height in between (Tech's deploy walk-through is 3 screens long, other exhibits
+  // aren't), and Back should still land on the same thing.
   const [back, setBack] = useState(null);
   useEffect(() => {
     const onClick = (e) => {
       const a = e.target.closest?.('a[href^="#"]');
-      if (a && a.closest(".gt")) setBack(scrollY);
+      if (a && a.closest(".gt")) setBack({ el: a, at: a.getBoundingClientRect().top, y: scrollY });
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, []);
   const goBack = () => {
-    scrollTo({ top: back, behavior: reduced ? "auto" : "smooth" });
+    const top = back.el.isConnected ? back.el.getBoundingClientRect().top + scrollY - back.at : back.y;
+    scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
     setBack(null);
     play("tick");
   };

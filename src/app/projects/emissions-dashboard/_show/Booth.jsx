@@ -3,6 +3,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { m as motion, useScroll, useTransform } from "framer-motion";
 import { useReducedPref } from "./motionPref";
 import { play } from "./sound";
+import SystemMap from "./SystemMap";
 
 // Tech (the Booth): the camera pulls back up into the control booth (the window), then a lighting
 // board where each fader is one part of how it's built. Click or drag a fader up to draw that part's
@@ -197,6 +198,7 @@ function Diagram({ d }) {
   if (d.kind === "stack") return <Stack {...d} />;
   if (d.kind === "confidence") return <Confidence {...d} />;
   if (d.kind === "schema") return <Schema {...d} />;
+  if (d.kind === "system") return <SystemMap d={d} />;
   return null;
 }
 

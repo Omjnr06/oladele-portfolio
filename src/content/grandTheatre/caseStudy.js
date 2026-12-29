@@ -6,13 +6,14 @@ import { cues, booth, show } from "./index.js";
 const cue = (id) => cues.find((c) => c.id === id);
 const point = (id) => ({ title: cue(id).call, body: cue(id).why });
 const exhibit = (id) => booth.find((b) => b.id === id);
+const KEY = ["redesign-not-digitise", "apis-for-facts", "form-first", "minimise-ai", "confidence-tags", "one-big-table", "tickets-by-skill", "never-edit-a-sprint", "azure-equivalents"];
 
 export const emissionsCaseStudy = {
   id: show.slug,
   slug: show.slug,
   title: "Grand Theatre Emissions Dashboard",
   badge: { label: "Product Manager", color: "accent-2" },
-  kicker: "Next.js · FastAPI · Neon",
+  kicker: "Next.js · FastAPI · Azure",
   summary: "Replacing a 300-row carbon spreadsheet at a 125-year-old theatre with a web app staff can log in seconds. I co-lead the student team building it.",
   marginNote: "progress, not perfection",
   stage: "In progress · Act III, Sprint 2 · Handoff April 2027",
@@ -38,8 +39,8 @@ export const emissionsCaseStudy = {
       label: "Key decisions",
       blocks: [
         { type: "heading", text: "Key decisions", color: "accent" },
-        { type: "text", variant: "lead", body: "Eight of the 24 calls I've made so far. The rest are in the show." },
-        { type: "points", tone: "accent", items: ["redesign-not-digitise", "apis-for-facts", "form-first", "minimise-ai", "confidence-tags", "one-big-table", "tickets-by-skill", "never-edit-a-sprint"].map(point) },
+        { type: "text", variant: "lead", body: `${KEY.length} of the ${cues.length} calls I've made so far. The rest are in the show.` },
+        { type: "points", tone: "accent", items: KEY.map(point) },
       ],
     },
     {
@@ -55,6 +56,12 @@ export const emissionsCaseStudy = {
           { label: "Calculate", sub: "our own engine", color: "accent" },
           { label: "Confirm", sub: "one tap", color: "ok" },
         ] },
+        { type: "heading", text: "Where it lives", color: "accent" },
+        { type: "text", body: "On 17 December we met the theatre's IT team. The theatre is moving off its own servers and onto Azure, so the dashboard will live in the theatre's own Azure, and staff will sign in with the Microsoft accounts they already have. After the call I swapped every tool that had an Azure equivalent and drew the whole system on one page." },
+        { type: "image", src: "/assets/theatre/deploy-map-1920.webp", alt: "The system on Azure: the front end, API and email bot on Container Apps, a managed Postgres database, Key Vault, file storage, an image registry, Azure Maps, Document Intelligence and Azure OpenAI inside the theatre's Azure, with sign-in, GitHub and Google's Travel Impact Model outside it" },
+        { type: "points", tone: "neutral", items: exhibit("deploy").diagram.swaps.map((s) => ({ title: s.to, body: `Was ${s.from}.` })) },
+        { type: "text", body: exhibit("deploy").diagram.kept },
+        { type: "text", body: "Emailed receipts land in a shared mailbox, where a bot reads them with Document Intelligence and saves a draft with the image beside it. Nothing is final until a staff member reviews it. A merge to main builds new Docker images with GitHub Actions, pushes them to the registry and switches the apps over. The first deployment is aimed at February." },
         { type: "heading", text: "Data model", color: "accent-2" },
         { type: "text", body: exhibit("schema").body },
         { type: "text", body: exhibit("confidence-tags").body },
@@ -67,8 +74,8 @@ export const emissionsCaseStudy = {
       label: "Where it stands",
       blocks: [
         { type: "heading", text: "Where it stands", color: "accent" },
-        { type: "text", body: "The repo, CI, database and sign-in are done. The client has reviewed our wireframes and their feedback (new categories, three user levels, hidden prices, a drafts inbox) is going into sprint 2. Next come the item form, the calculation engine and the dashboard, then the public report, the integrations and handoff to the theatre in April 2027." },
-        { type: "note", body: "This case study is updated as the project moves. Last updated November 2026." },
+        { type: "text", body: "The repo, CI, database and sign-in are done. The client has reviewed our wireframes and their feedback (new categories, three user levels, hidden prices, a drafts inbox) is going into sprint 2. The deployment is planned with the theatre's IT, and the first deploy to Azure is aimed at February. Next come the item form, the calculation engine and the dashboard, then the public report, the integrations and handoff to the theatre in April 2027." },
+        { type: "note", body: "This case study is updated as the project moves. Last updated December 2026." },
       ],
     },
   ],

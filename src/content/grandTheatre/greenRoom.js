@@ -11,6 +11,10 @@
 // Never name client staff, and no screenshots of calls with client faces or names.
 
 export const greenRoom = [
+  { id: "club-boothing", date: "2026-09-16", kind: "photo", tag: "food",
+    src: "/assets/theatre/junior-addy-clubboothing-1920.webp",
+    alt: "Adeline and me in matching rust aprons, pointing at a half-eaten tray of chocolate chip cookies",
+    caption: "Club boothing for TSI with Adeline, to try and grow our clip!" },
   { id: "work-session", date: "2026-11-01", kind: "clip", tag: "work",
     poster: "/assets/theatre/timelapse-work-session-poster.jpg", loop: "/assets/theatre/timelapse-work-session-loop.mp4",
     alt: "Timelapse of the two PMs working on laptops at a whiteboard table",

@@ -34,7 +34,9 @@ const color = (v, path) => {
 };
 const asset = (v, path) => {
   str(v, path);
-  if (typeof v === "string" && v.startsWith("/") && !existsSync(join("public", v.split(/[?#]/)[0]))) fail(path, `points to ${v}, which is not in /public`);
+  if (typeof v !== "string") return;
+  if (!v.startsWith("/") && !/^https?:\/\//.test(v)) fail(path, `must start with / (a file in /public, like /assets/theatre/x-1920.webp), got ${JSON.stringify(v)}`);
+  else if (v.startsWith("/") && !existsSync(join("public", v.split(/[?#]/)[0]))) fail(path, `points to ${v}, which is not in /public`);
 };
 const href = (v, path) => {
   str(v, path);
@@ -363,7 +365,53 @@ caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join(
         list(v.groups, `${at}.versions[${j}].groups`) && v.groups.forEach((g, k) => { str(g.name, `${at}.versions[${j}].groups[${k}].name`); strings(g.tables, `${at}.versions[${j}].groups[${k}].tables`); });
       });
       strings(d.changes, `${at}.changes`);
-    } else fail(`${at}.kind`, "must be flow | stack | confidence | schema");
+    } else if (d.kind === "system") {
+      str(d.heading, `${at}.heading`); str(d.outsideKey, `${at}.outsideKey`);
+      str(d.outsideShort, `${at}.outsideShort`); str(d.scrollIntro, `${at}.scrollIntro`); str(d.idle, `${at}.idle`);
+      const pt = (p, path, n = 2) => { if (!Array.isArray(p) || p.length !== n || p.some((v) => typeof v !== "number" || v < -5 || v > 105)) fail(path, `must be ${n} numbers in % of the drawing`); };
+      const ICONS = ["website", "people", "envelope", "badge", "branch", "plane", "screen", "braces", "robot", "crates", "key", "pin", "chip", "cylinder", "bucket", "receipt"];
+      const zoneIds = new Set();
+      list(d.zones, `${at}.zones`) && d.zones.forEach((z, j) => {
+        const zp = `${at}.zones[${j}]`;
+        ["id", "label", "short", "key"].forEach((k) => str(z[k], `${zp}.${k}`));
+        if (z.sub !== undefined) str(z.sub, `${zp}.sub`);
+        pt(z.at, `${zp}.at`, 4); pt(z.p, `${zp}.p`, 4);
+        zoneIds.add(`@${z.id}`);
+      });
+      const nodeIds = new Set();
+      list(d.nodes, `${at}.nodes`) && d.nodes.forEach((n, j) => {
+        const np = `${at}.nodes[${j}]`;
+        ["id", "name", "short", "tech", "detail", "does"].forEach((k) => str(n[k], `${np}.${k}`));
+        if (!ICONS.includes(n.icon)) fail(`${np}.icon`, `must be one of ${ICONS.join(", ")}`);
+        if (nodeIds.has(n.id)) fail(`${np}.id`, `"${n.id}" is used twice`);
+        nodeIds.add(n.id);
+        pt(n.at, `${np}.at`); pt(n.p, `${np}.p`);
+        if (n.was !== undefined) str(n.was, `${np}.was`);
+      });
+      const edgeIds = new Set();
+      list(d.edges, `${at}.edges`) && d.edges.forEach((e, j) => {
+        const ep = `${at}.edges[${j}]`;
+        if (!nodeIds.has(e.from)) fail(`${ep}.from`, `"${e.from}" is not a piece`);
+        if (!nodeIds.has(e.to) && !zoneIds.has(e.to)) fail(`${ep}.to`, `"${e.to}" is not a piece or a zone (@id)`);
+        str(e.label, `${ep}.label`);
+        for (const k of ["shift", "bend"]) if (e[k] !== undefined && typeof e[k] !== "number") fail(`${ep}.${k}`, "must be a number");
+        edgeIds.add(`${e.from}>${e.to}`);
+      });
+      list(d.scroll, `${at}.scroll`) && d.scroll.forEach((id, j) => {
+        if (!(d.journeys ?? []).some((jr) => jr.id === id)) fail(`${at}.scroll[${j}]`, `"${id}" is not a journey id`);
+      });
+      list(d.journeys, `${at}.journeys`) && d.journeys.forEach((jr, j) => {
+        const jp = `${at}.journeys[${j}]`;
+        str(jr.id, `${jp}.id`); str(jr.label, `${jp}.label`); str(jr.short, `${jp}.short`);
+        if (jr.camera !== undefined && typeof jr.camera !== "boolean") fail(`${jp}.camera`, "must be true or false (the camera follows each step)");
+        list(jr.steps, `${jp}.steps`) && jr.steps.forEach((s, k) => {
+          str(s.text, `${jp}.steps[${k}].text`);
+          list(s.edges, `${jp}.steps[${k}].edges`) && s.edges.forEach((id) => { if (!edgeIds.has(id)) fail(`${jp}.steps[${k}].edges`, `"${id}" is not an edge (from>to)`); });
+        });
+      });
+      list(d.swaps, `${at}.swaps`) && d.swaps.forEach((s, j) => { str(s.from, `${at}.swaps[${j}].from`); str(s.to, `${at}.swaps[${j}].to`); });
+      str(d.kept, `${at}.kept`);
+    } else fail(`${at}.kind`, "must be flow | stack | confidence | schema | system");
   });
 
   list(cast, `${G}.cast`) && uniqueIds(cast, `${G}.cast`);
@@ -392,7 +440,7 @@ caseStudies.forEach((c, i) => checkStudy(c, `caseStudies.${c?.slug ?? i}`, join(
   checkStudy(emissionsCaseStudy, `${G}.caseStudy`, join("src/app/projects", emissionsCaseStudy.slug, "case-study", "page.js"));
 
   // Privacy: client staff are never named and internal links never ship. Add to this list freely.
-  const BLOCKED = [/\bBen\b/, /\bPaul\b/, /UWO-TSI/i, /figma\.com/i, /drive\.google/i, /discord\.(gg|com)/i, /neon\.tech/i, /clerk\.(accounts|com)/i, /@grandtheatre\.com/i];
+  const BLOCKED = [/\bBen\b/, /\bPaul\b/, /\bBarb\b/, /\bPeter\b/, /\bWhang\b/, /Fujimoto/i, /UWO-TSI/i, /figma\.com/i, /drive\.google/i, /discord\.(gg|com)/i, /neon\.tech/i, /clerk\.(accounts|com)/i, /@grandtheatre\.com/i];
   const text = JSON.stringify({ show, acts, scenes, cues, booth, cast, greenRoom, emissionsCaseStudy });
   BLOCKED.forEach((re) => {
     const hit = text.match(re);
