@@ -42,3 +42,39 @@ export function ruleMisses(page, root) {
       .filter(Boolean);
   }, root);
 }
+
+// Like ruleMisses, but every rendered line of the matched elements, not just the first: a wrapped
+// headline can start on a rule and still drift off by its second line.
+export function lineMisses(page, selector) {
+  return page.evaluate((sel) => {
+    const RULE = 32;
+    const LIFT = 2;
+    const ascent = (el) => {
+      const cs = getComputedStyle(el);
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      return ctx.measureText("Hg").fontBoundingBoxAscent;
+    };
+    const out = [];
+    for (const el of document.querySelectorAll(sel)) {
+      const sheet = el.closest(".paper-page, .paper-card");
+      const line = sheet.getBoundingClientRect().top + (parseFloat(getComputedStyle(sheet).getPropertyValue("--rule-top")) || 96) + RULE - 1;
+      const seen = new Set();
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || n.parentElement.closest("svg, [aria-hidden='true']")) continue;
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const rect of range.getClientRects()) {
+          const b = rect.top + ascent(n.parentElement);
+          const key = Math.round(b / 8);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const miss = (((line - (b + LIFT)) % RULE) + RULE) % RULE;
+          out.push({ text: n.textContent.trim().slice(0, 30), off: Math.round(Math.min(miss, RULE - miss) * 10) / 10 });
+        }
+      }
+    }
+    return out;
+  }, selector);
+}

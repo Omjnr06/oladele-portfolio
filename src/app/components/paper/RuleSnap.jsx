@@ -39,6 +39,62 @@ function firstBaseline(el) {
   return null;
 }
 
+// How far an entrance animation still running on the element or its ancestors inside the page has
+// yet to move it (.rise-in slides text up 20px over 0.5s). A fast browser can snap mid-slide; snapping
+// to that moving position leaves the text off the rules once it settles. Only finite animations of
+// transform/translate count, measured against their last keyframe, so permanent tilts and offsets
+// (a rotated card, a lifted button) and looping motion are left alone.
+const dy = (t, tr) => {
+  let y = 0;
+  try {
+    if (t && t !== "none") y += new DOMMatrixReadOnly(t).m42;
+  } catch {
+    /* a transform in relative units (%, em): treat as no move */
+  }
+  if (tr && tr !== "none") y += parseFloat(String(tr).split(" ")[1] || "0") || 0;
+  return y;
+};
+
+function unsettled(el, page) {
+  let y = 0;
+  for (let e = el; e && e !== page; e = e.parentElement) {
+    for (const a of e.getAnimations?.() ?? []) {
+      if (a.playState === "finished" || a.effect?.getTiming?.().iterations === Infinity) continue;
+      const frames = a.effect?.getKeyframes?.() ?? [];
+      if (!frames.some((f) => "transform" in f || "translate" in f)) continue;
+      const cs = getComputedStyle(e);
+      const last = frames[frames.length - 1];
+      y += dy(cs.transform, cs.translate) - dy(last.transform, last.translate);
+      break;
+    }
+  }
+  return y;
+}
+
+// The vertical zoom on a page from its own and its ancestors' transforms (the route entrance,
+// .page-enter, zooms the whole page in from ~92%). Everything inside, rules included, is scaled by
+// it, so measured distances are divided by it to snap in the page's real px. Rotation doesn't count
+// (a tilted card isn't zoomed): scaleY is the length of the matrix's y column.
+function zoom(page) {
+  let s = 1;
+  for (let e = page; e && e !== document.documentElement; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    try {
+      if (cs.transform && cs.transform !== "none") {
+        const m = new DOMMatrixReadOnly(cs.transform);
+        s *= Math.hypot(m.c, m.d);
+      }
+    } catch {
+      /* unparseable: leave the zoom as is */
+    }
+    if (cs.scale && cs.scale !== "none") {
+      const parts = cs.scale.split(" ").map(parseFloat);
+      s *= parts[1] ?? parts[0];
+    }
+  }
+  return s > 0.05 ? s : 1;
+}
+
 function floating(el, page) {
   for (let e = el; e && e !== page; e = e.parentElement) {
     const p = getComputedStyle(e).position;
@@ -64,6 +120,7 @@ function offset(page) {
 
 function snapPage(page) {
   const line = offset(page);
+  const z = zoom(page);
   const items = [...page.querySelectorAll(`${TEXT}, [data-rule-box], [data-rule-lead]`)].filter((el) => {
     const skip = el.closest(SKIP);
     return !(skip && page.contains(skip)) && el.parentElement.closest(PAGES) === page && !el.parentElement.closest(TEXT);
@@ -79,7 +136,7 @@ function snapPage(page) {
     if (measured) {
       const b = firstBaseline(el);
       if (b == null) continue;
-      target = b - m.getBoundingClientRect().top + LIFT;
+      target = (b - m.getBoundingClientRect().top) / z + LIFT;
     } else if (!box) {
       const ms = getComputedStyle(m);
       const lh = parseFloat(ms.lineHeight);
@@ -87,7 +144,8 @@ function snapPage(page) {
       const [a, d] = ascent(ms);
       target = parseFloat(ms.paddingTop) + parseFloat(ms.borderTopWidth) + (lh - (a + d)) / 2 + a + LIFT;
     }
-    const at = () => m.getBoundingClientRect().top - page.getBoundingClientRect().top + target;
+    const shift = unsettled(m, page);
+    const at = () => (m.getBoundingClientRect().top - page.getBoundingClientRect().top) / z - shift + target;
     const delta = (((line - at()) % RULE) + RULE) % RULE;
     if (delta < 0.5 || delta > RULE - 0.5) continue;
     el.dataset.snapM = el.style.marginTop;

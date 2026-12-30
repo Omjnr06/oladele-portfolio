@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { accountsMode } from "@/lib/grind/access";
-import { NAME, PITCH } from "@/lib/grind/brand";
+import { NAME, TAGLINE } from "@/lib/grind/brand";
 import { getUser } from "@/lib/grind/session";
 import SiteNav from "../components/SiteNav";
 import { getFeed } from "./lib/feed";
@@ -10,8 +10,8 @@ import { ago } from "./lib/filters";
 import { Landing } from "./components/Landing";
 
 export const metadata = {
-  title: `${NAME}: ${PITCH.replace(/\.$/, "")}`,
-  description: "Every internship and new-grad role from 7 public trackers in one place, refreshed every 15 minutes. Mark what you apply to and track every application.",
+  title: `${NAME}: ${TAGLINE.replace(/\.$/, "")}`,
+  description: "Your whole internship search in one place: new internship and new-grad roles every 15 minutes, and every application you send with where it stands.",
 };
 
 const BOARD = "/grind/board";

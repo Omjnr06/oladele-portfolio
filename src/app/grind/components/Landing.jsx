@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { NAME, PITCH } from "@/lib/grind/brand";
+import { NAME, PITCH, TAGLINE } from "@/lib/grind/brand";
 import { LiveDot } from "./LiveDot";
 import { BoardReel } from "./BoardReel";
 import { GrindFooter } from "./GrindFooter";
 import { TrackLink } from "./TrackLink";
-import { CapToss } from "./CapToss";
+import { OnePlace } from "./OnePlace";
 import { CountUp } from "./CountUp";
 import { STEP_ART } from "./StepArt";
 
@@ -12,9 +12,9 @@ const BOARD = "/grind/board";
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const STEPS = [
-  ["Browse", "Every open role, newest first. Filter by track, city and term, and share any view as a link."],
+  ["Find roles early", "New internship and new-grad roles every 15 minutes, newest first. Filter by track, city and term, and share any view as a link."],
   ["Mark applied", "One click logs it, with the company, role, link and date already filled in."],
-  ["Track it", "Move each application from applied to interviewing to offer, keep its history, and export it any time."],
+  ["See where everything stands", "Move each application from applied to interviewing to offer, keep its history, and export it any time."],
 ];
 
 const SIGN_UP = {
@@ -51,13 +51,14 @@ export function Landing({ mode, total, updated, live, reel, deleted }) {
 
       <section className="grid items-center gap-12 paper:items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-16">
         <div>
-          {/* aria-label: the animated word is split into letters, which some browsers read with gaps */}
-          <h1 aria-label={PITCH} className="rise-in max-w-[16ch] text-[clamp(2.5rem,6vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.04em]">
-            {PITCH.split(/\b(student)\b/).map((part, i) => (i % 2 ? <CapToss key={i}>{part}</CapToss> : part))}
+          <p className="rise-in text-lg font-medium tracking-[-0.01em] text-fg/70 sm:text-xl">{PITCH}</p>
+          {/* aria-label: the animated words are split into letters, which some browsers read with gaps */}
+          <h1 aria-label={TAGLINE} className="rise-in rise-in-1 mt-5 max-w-[18ch] text-[clamp(2.5rem,6vw,4.25rem)] font-semibold leading-[1.04] tracking-[-0.04em]">
+            {TAGLINE.split(/\b(one place)\b/).map((part, i) => (i % 2 ? <OnePlace key={i}>{part}</OnePlace> : part))}
           </h1>
-          <p className="rise-in rise-in-1 mt-6 max-w-[54ch] text-lg leading-relaxed text-fg/70">
-            Every internship and new-grad role from 7 public trackers in one place, refreshed every 15 minutes. Mark what you
-            apply to, and {NAME} keeps track of every application and where it stands.
+          <p className="rise-in rise-in-2 mt-6 max-w-[54ch] text-lg leading-relaxed text-fg/70">
+            New internship and new-grad roles every 15 minutes, and every application you send with where it stands, side by
+            side. No spreadsheet to keep up.
           </p>
           <div className="rise-in rise-in-2 mt-10 flex flex-wrap items-start gap-3">
             <TrackLink event="landing_browse" href={BOARD}
