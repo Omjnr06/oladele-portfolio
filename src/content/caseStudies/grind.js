@@ -155,6 +155,13 @@ on conflict (url_key) do update set
               title: "feat: keep job ids from links",
               body: "Two different IBM roles shared one careers page, so Grind treated them as one role and wouldn't let you save the second. Links now keep the job's id, like ?jobId= or ?gh_jid=, which separated 337 roles that had been merged. The switch sent no repeat alerts.",
             },
+            {
+              hash: "9e4c4c9",
+              repo: "grind-backend",
+              date: "Dec 29, 2026",
+              title: "feat: test direct sources",
+              body: "Grind now also reads about 600 companies' own job boards on Greenhouse, Lever and Ashby, quietly next to the trackers, and notes when each role first shows up in each place. It only reads public listings, asks whether anything changed before downloading, and backs off the moment a site says slow down. Alerts switch over only once the numbers show the source is faster.",
+            },
           ],
         },
       ],
@@ -192,7 +199,7 @@ on conflict (url_key) do update set
         { type: "heading", text: "What's next", color: "accent" },
         { type: "points", tone: "neutral", items: [
           { title: "Straight from the source", body: "In testing: Grind reads about 600 companies' own job boards on Greenhouse, Lever and Ashby next to the trackers, and measures how much earlier each role shows up there. Alerts switch over once the numbers prove it." },
-          { title: "Connect your AI agent", body: "Let Claude, and later Muse, read the board and update your tracker for you. Grind stays the record of what you applied to, and you still press submit." },
+          { title: "Connect your AI agent", body: "Let Claude, and later Muse, read the board and update your tracker for you. Grind stays the record of everything you applied to, whoever pressed submit, and never applies for you." },
           { title: "Instant alerts", body: "An email the moment a role you care about opens, instead of waiting for a digest." },
           { title: "Business tracks", body: "Finance, consulting and marketing roles, alongside the data, quant and hardware tracks." },
           { title: "A Chrome extension", body: "Mark a role applied from the company's own application page." },

@@ -40,7 +40,7 @@ A first-time visitor picks a look in the boot menu. After that, the Theme menu, 
 | `NOTION_TOKEN`, `NOTION_DB_ID` | Owner application tracking on `/grind` (Notion database) |
 | `GRIND_REVALIDATE_SECRET` | Lets the Grind cron refresh the cached feed (`/api/grind/revalidate`) |
 | `GITHUB_FEED_TOKEN` | Optional: higher GitHub rate limit for the recent activity feed |
-| `TRACK_SECRET` | Lets external tools log an application to Notion (`/api/track`) |
+| `TRACK_SECRET` | The "Applied" button on the owner's ntfy alerts saves the role to their Grind account (`/api/track`); same value as the alert bot's `TRACK_SECRET` |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Site analytics (`/stats`, look picks) |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` | Spotify top 10 (falls back to a static playlist) |
 
